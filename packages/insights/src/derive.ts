@@ -12,7 +12,7 @@ export interface ToolShare {
 export interface DayPoint {
   date: string;
   total: number;
-  /** Cost per tool on that day, in the order of `Insights.tools`. */
+  /** Cost per tool on that day (tokens when nothing could be priced), in the order of `Insights.tools`. */
   byTool: number[];
 }
 
@@ -22,6 +22,11 @@ export interface Insights {
   totalTokens: number;
   /** List-price API cost in USD. */
   totalCost: number;
+  /**
+   * False when no tool in the report has a list price (only tools read by our own readers).
+   * Shares, daily points and the busiest day are then measured in tokens instead of dollars.
+   */
+  priced: boolean;
   sessions: number;
   /** Largest share first. */
   tools: ToolShare[];
@@ -80,7 +85,7 @@ function deriveRhythm(rhythm: Rhythm | null): Insights['rhythm'] {
 export function derive(report: UsageReport): Insights {
   const toolTotals = new Map<ToolId, { cost: number; tokens: number }>();
   const modelTotals = new Map<string, { cost: number; tokens: number }>();
-  const dayCost = new Map<string, Map<ToolId, number>>();
+  const dayCost = new Map<string, Map<ToolId, { cost: number; tokens: number }>>();
   let totalTokens = 0;
   let totalCost = 0;
   let cacheRead = 0;
@@ -101,8 +106,11 @@ export function derive(report: UsageReport): Insights {
     model.tokens += tokens;
     modelTotals.set(row.model, model);
 
-    const day = dayCost.get(row.date) ?? new Map<ToolId, number>();
-    day.set(row.tool, (day.get(row.tool) ?? 0) + row.cost);
+    const day = dayCost.get(row.date) ?? new Map<ToolId, { cost: number; tokens: number }>();
+    const cell = day.get(row.tool) ?? { cost: 0, tokens: 0 };
+    cell.cost += row.cost;
+    cell.tokens += tokens;
+    day.set(row.tool, cell);
     dayCost.set(row.date, day);
   }
 
@@ -128,7 +136,7 @@ export function derive(report: UsageReport): Insights {
     let runDays = 0;
     for (let date = dates[0]!; date <= last; date = nextDate(date)) {
       const day = dayCost.get(date);
-      const byTool = tools.map((t) => day?.get(t.tool) ?? 0);
+      const byTool = tools.map((t) => day?.get(t.tool)?.[byCost ? 'cost' : 'tokens'] ?? 0);
       const total = byTool.reduce((a, b) => a + b, 0);
       daily.push({ date, total, byTool });
       if (day) {
@@ -146,6 +154,7 @@ export function derive(report: UsageReport): Insights {
     year: Number(report.range.from.slice(0, 4)),
     totalTokens,
     totalCost,
+    priced: byCost,
     sessions: report.sessions.reduce((a, s) => a + s.sessions, 0),
     tools,
     topModels: [...modelTotals]

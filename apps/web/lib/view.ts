@@ -11,6 +11,8 @@ const TOOL_COLORS: Record<string, string> = {
   gemini: '#0aac23',
   copilot: '#9887ef',
   qwen: '#eb6263',
+  codebuddy: '#149fb5',
+  workbuddy: '#a3a51a',
 };
 const OTHER_COLOR = '#6b6b70';
 /** Lines a chart can carry before they stop being told apart. */
@@ -23,7 +25,8 @@ const MAX_BARS = 72;
 export interface ToolView {
   name: string;
   color: string;
-  cost: number;
+  /** In the report's unit: dollars, or tokens when nothing could be priced. */
+  amount: number;
   /** Share of the total, 0..1. */
   ratio: number;
   share: string;
@@ -35,7 +38,10 @@ export interface ReportView {
   tokens: { value: string; unit: string };
   sessions: string;
   activeDays: number;
+  /** List-price value in USD; 0 when none of the tools has a list price. */
   cost: number;
+  /** What tool amounts, daily points and bars are measured in. */
+  unit: Unit;
   /** Months a subscription was paid for. */
   months: number;
   /** The subscription that would roughly match this much use; the reader can change it. */
@@ -54,6 +60,8 @@ export interface ReportView {
     longest: string;
   } | null;
 }
+
+export type Unit = 'usd' | 'tokens';
 
 const sum = (ns: number[]) => ns.reduce((a, b) => a + b, 0);
 
@@ -82,11 +90,13 @@ export function buildView(insights: Insights): ReportView {
     sessions: int(insights.sessions),
     activeDays: insights.activeDays,
     cost: insights.totalCost,
+    unit: insights.priced ? 'usd' : 'tokens',
     months,
     defaultPlan: monthlyAtList > 2000 ? 200 : monthlyAtList > 300 ? 100 : 20,
     tools: groups.map((g) => {
       const ratio = sum(g.members.map((m) => m.share));
-      return { name: g.name, color: g.color, cost: sum(g.members.map((m) => m.cost)), ratio, share: pct(ratio) };
+      const amount = sum(g.members.map((m) => (insights.priced ? m.cost : m.tokens)));
+      return { name: g.name, color: g.color, amount, ratio, share: pct(ratio) };
     }),
     daily: {
       dates: insights.daily.map((d) => d.date),
@@ -104,6 +114,13 @@ export function buildView(insights: Insights): ReportView {
       longest: r.longestSession ? int(r.longestSession.minutes / 60) : '',
     },
   };
+}
+
+/** An amount in the report's unit: `$91,035`, or `1,137 亿` for tokens. */
+export function amount(n: number, unit: Unit): string {
+  if (unit === 'usd') return usd(n);
+  const big = zhBig(n);
+  return big.unit ? `${big.value} ${big.unit}` : big.value;
 }
 
 /** `$91,035`; cents only below ten dollars, none on a round zero. */

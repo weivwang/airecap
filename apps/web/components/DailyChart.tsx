@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import type { ReportView } from '@/lib/view';
-import { usd } from '@/lib/view';
+import { amount } from '@/lib/view';
 
 const W = 880;
 const H = 340;
@@ -46,7 +46,7 @@ function niceMax(v: number): number {
   return [1, 2, 2.5, 5, 10].map((k) => k * p).find((k) => k >= v) ?? 10 * p;
 }
 
-export function DailyChart({ tools, daily }: Pick<ReportView, 'tools' | 'daily'>) {
+export function DailyChart({ tools, daily, unit }: Pick<ReportView, 'tools' | 'daily' | 'unit'>) {
   const [hover, setHover] = useState<number | null>(null);
   const { dates, series } = daily;
   const n = dates.length;
@@ -72,7 +72,7 @@ export function DailyChart({ tools, daily }: Pick<ReportView, 'tools' | 'daily'>
         <svg
           viewBox={`0 0 ${W} ${H}`}
           role="img"
-          aria-label="每日 API 消耗"
+          aria-label={unit === 'usd' ? '每日 API 消耗' : '每日 Token 消耗'}
           onPointerMove={(e) => {
             const box = e.currentTarget.getBoundingClientRect();
             const px = ((e.clientX - box.left) / box.width) * W;
@@ -86,7 +86,7 @@ export function DailyChart({ tools, daily }: Pick<ReportView, 'tools' | 'daily'>
               return (
                 <g key={k}>
                   <line x1={LEFT} x2={W - RIGHT} y1={y(v)} y2={y(v)} />
-                  <text x={LEFT - 10} y={y(v) + 4} textAnchor="end">{usd(v)}</text>
+                  <text x={LEFT - 10} y={y(v) + 4} textAnchor="end">{amount(v, unit)}</text>
                 </g>
               );
             })}
@@ -116,7 +116,7 @@ export function DailyChart({ tools, daily }: Pick<ReportView, 'tools' | 'daily'>
             {tools.map((t, s) => (
               <div key={t.name}>
                 <span><i style={{ background: t.color }} />{t.name}</span>
-                <span>{usd(series[s]![hover] ?? 0)}</span>
+                <span>{amount(series[s]![hover] ?? 0, unit)}</span>
               </div>
             ))}
           </div>
@@ -124,7 +124,7 @@ export function DailyChart({ tools, daily }: Pick<ReportView, 'tools' | 'daily'>
       </div>
       <div className="legend">
         {tools.map((t) => (
-          <span key={t.name}><i style={{ background: t.color }} />{t.name}<b>{usd(t.cost)}</b></span>
+          <span key={t.name}><i style={{ background: t.color }} />{t.name}<b>{amount(t.amount, unit)}</b></span>
         ))}
       </div>
     </>

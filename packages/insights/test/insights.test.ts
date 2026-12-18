@@ -97,9 +97,20 @@ test('persona: the strongest fit wins and what was paid can change it', () => {
   assert.equal(persona(crew, null).title, '甩手掌柜');
 });
 
-test('persona: nothing stands out falls back to the light-use kind', () => {
+test('persona: when nothing stands out, the fallback goes by how much was used', () => {
   const light = derive(report([row('2026-03-01', 'claude', 90), row('2026-03-01', 'codex', 10)]));
   assert.equal(persona(light, null).id, 'handmade');
+
+  // The same shape of year at three hundred million tokens is not someone who codes by hand.
+  const heavy = derive(
+    report([
+      { ...row('2026-03-01', 'claude', 90), cacheRead: 2.7e8 },
+      { ...row('2026-03-01', 'codex', 10), cacheRead: 3e7 },
+    ]),
+  );
+  const steady = persona(heavy, null);
+  assert.equal(steady.id, 'steady');
+  assert.match(steady.line, /1 天烧掉 3 亿 token/);
 });
 
 test('zhBig: Chinese magnitudes', () => {

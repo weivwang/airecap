@@ -91,15 +91,30 @@ const KINDS: Kind[] = [
   },
 ];
 
-const FALLBACK: Kind = {
-  id: 'handmade',
-  title: '手搓党',
-  fit: () => 0,
-  line: ({ insights }) => {
-    const t = zhBig(insights.totalTokens);
-    return `全年只用了 ${t.value} ${t.unit} token，剩下的代码全靠手搓，碳基程序员最后的尊严。`;
+/** Below this many tokens in a year, the person mostly wrote the code themselves. */
+const LIGHT_USE = 1e8;
+
+/** When no kind fits: by how much they used, since nothing else stands out. */
+const FALLBACKS: Kind[] = [
+  {
+    id: 'handmade',
+    title: '手搓党',
+    fit: ({ insights }) => (insights.totalTokens < LIGHT_USE ? 1 : 0),
+    line: ({ insights }) => {
+      const t = zhBig(insights.totalTokens);
+      return `全年只用了 ${t.value} ${t.unit} token，剩下的代码全靠手搓，碳基程序员最后的尊严。`;
+    },
   },
-};
+  {
+    id: 'steady',
+    title: '稳定输出',
+    fit: () => 1,
+    line: ({ insights }) => {
+      const t = zhBig(insights.totalTokens);
+      return `${insights.activeDays} 天烧掉 ${t.value} ${t.unit} token，没有花活，就是天天带着 AI 老老实实干活。`;
+    },
+  },
+];
 
 /** A kind has to fit at least this well to be the persona or to be listed beside it. */
 const MIN_FIT = 0.5;
@@ -109,7 +124,7 @@ export function persona(insights: Insights, paid: number | null): Persona {
   const ranked = KINDS.map((kind) => ({ kind, fit: kind.fit(facts) }))
     .filter((k) => k.fit >= MIN_FIT)
     .sort((a, b) => b.fit - a.fit);
-  const top = ranked[0]?.kind ?? FALLBACK;
+  const top = ranked[0]?.kind ?? FALLBACKS.find((kind) => kind.fit(facts) > 0)!;
   return {
     id: top.id,
     title: top.title,

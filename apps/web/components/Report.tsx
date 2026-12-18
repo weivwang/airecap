@@ -1,16 +1,16 @@
 'use client';
 
-import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Insights } from '@insights/derive';
 import { persona as pickPersona } from '@insights/persona';
 import { PLANS } from '@/lib/plan';
 import { usd, type ReportView } from '@/lib/view';
-import { CopyCommand } from './CopyCommand';
+import { GetStarted } from './GetStarted';
 import { DailyChart } from './DailyChart';
 import { Heat } from './Heat';
 import { PlanPicker } from './PlanPicker';
 import { Receipt, type Qr } from './Receipt';
+import { ReportFooter, type Standing } from './ReportFooter';
 import { ShareActions } from './ShareActions';
 
 /** What a Chinese speaker calls that stretch of the day. */
@@ -36,16 +36,21 @@ export function Report({
   insights,
   qr,
   initialPlan,
-  sample = false,
+  id,
+  standing = null,
 }: {
   view: ReportView;
   insights: Insights;
   qr: Qr;
   /** The subscription the link carries, when it carries one. */
   initialPlan: number | null;
-  /** Made-up numbers: nothing to share, so the page ends with how to get your own. */
-  sample?: boolean;
+  /** The stored report's id. Without one the numbers are made up: nothing to share, so the page ends with how to get your own. */
+  id?: string;
+  /** Where the report stands on the board, when its owner listed it. */
+  standing?: Standing | null;
 }) {
+  const sample = id === undefined;
+  const priced = view.unit === 'usd';
   const [plan, setPlan] = useState(initialPlan ?? view.defaultPlan);
   const card = useRef<HTMLDivElement>(null);
   const paid = plan * view.months;
@@ -71,7 +76,7 @@ export function Report({
         <p className="sub">{view.sessions} 次对话 · 活跃 {view.activeDays} 天</p>
       </section>
 
-      <section>
+      {priced && <section>
         <p className="label">按 API 标价，这些值</p>
         <p className="hero">{usd(view.cost)}</p>
         <div className="paid">
@@ -85,11 +90,11 @@ export function Report({
             <><small>公司买单</small>白用</>
           )}
         </p>
-      </section>
+      </section>}
 
       <section>
-        <p className="label">每日 API 消耗</p>
-        <DailyChart tools={view.tools} daily={view.daily} />
+        <p className="label">{priced ? '每日 API 消耗' : '每日 Token 消耗'}</p>
+        <DailyChart tools={view.tools} daily={view.daily} unit={view.unit} />
       </section>
 
       {top && (
@@ -98,7 +103,7 @@ export function Report({
           <p className="hero">{top.name}<small>{top.share}</small></p>
           <div className="share-bar">
             {view.tools.map((t) => (
-              <span key={t.name} style={{ flex: Math.max(t.ratio, 0.004), background: t.color }} title={`${t.name} ${t.share}（按 API 标价）`} />
+              <span key={t.name} style={{ flex: Math.max(t.ratio, 0.004), background: t.color }} title={`${t.name} ${t.share}（${priced ? '按 API 标价' : '按 token'}）`} />
             ))}
           </div>
           <div className="legend">
@@ -135,13 +140,13 @@ export function Report({
 
       <section className="receipt">
         <Receipt ref={card} view={view} plan={plan} persona={persona} qr={qr} sample={sample} />
-        {picker}
-        {sample ? (
-          <CopyCommand />
+        {priced && picker}
+        {id === undefined ? (
+          <GetStarted />
         ) : (
           <>
             <ShareActions card={card} name={`ai-${view.year}`} />
-            <Link className="mine" href="/">打一张我的小票</Link>
+            <ReportFooter id={id} plan={plan} standing={standing} />
           </>
         )}
       </section>

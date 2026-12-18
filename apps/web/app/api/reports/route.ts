@@ -1,4 +1,6 @@
+import { derive } from '@insights/derive';
 import { MAX_REPORT_BYTES, parseReport } from '@scanner/validate';
+import { metricsOf } from '@/lib/board';
 import { saveReport } from '@/lib/store';
 import { siteOrigin } from '@/lib/origin';
 
@@ -21,6 +23,8 @@ export async function POST(request: Request): Promise<Response> {
   const parsed = parseReport(body);
   if (!parsed.ok) return json({ error: parsed.error }, 400);
 
-  const id = await saveReport(parsed.report);
-  return json({ id, url: `${await siteOrigin()}/r/${id}` }, 201);
+  const { id, key } = await saveReport(parsed.report, metricsOf(derive(parsed.report)));
+  // The key rides in the fragment: it reaches the uploader's browser and is never sent back in a
+  // page request, so it stays out of server logs and out of any link copied from the page.
+  return json({ id, url: `${await siteOrigin()}/r/${id}#k=${key}` }, 201);
 }

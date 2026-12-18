@@ -1,7 +1,7 @@
 import type { Ref } from 'react';
 import type { Persona } from '@insights/persona';
 import type { ReportView } from '@/lib/view';
-import { usd } from '@/lib/view';
+import { amount, usd } from '@/lib/view';
 
 /** A QR code as its dark modules: `size` rows of `size` characters, "1" = dark. */
 export interface Qr {
@@ -9,7 +9,7 @@ export interface Qr {
   cells: string;
 }
 
-function QrCode({ qr }: { qr: Qr }) {
+export function QrCode({ qr }: { qr: Qr }) {
   let d = '';
   for (let y = 0; y < qr.size; y++) {
     for (let x = 0; x < qr.size; x++) {
@@ -27,7 +27,7 @@ const STAMP_INK = '#c8281e';
 const STAMP_FONT = '"Songti SC", "STSong", "Noto Serif CJK SC", "SimSun", serif';
 
 /** The red stamp is drawn for four characters; a longer title shrinks to fit the same frame. */
-function Stamp({ year, title }: { year: number; title: string }) {
+export function Stamp({ year, title }: { year: number; title: string }) {
   const size = Math.min(41, Math.floor(172 / [...title].length) - 3);
   return (
     <svg className="stamp" viewBox="0 0 220 104" role="img" aria-label={title}>
@@ -49,7 +49,7 @@ function Stamp({ year, title }: { year: number; title: string }) {
   );
 }
 
-function Row({ label, share, value, className }: { label: string; share?: string; value: string; className?: string }) {
+export function Row({ label, share, value, className }: { label: string; share?: string; value: string; className?: string }) {
   return (
     <div className={className ? `row ${className}` : 'row'}>
       <span>{label}</span>
@@ -87,19 +87,24 @@ export function Receipt({
           <p>{sample ? `${view.year} · 示例` : view.year}</p>
           <hr />
           {view.tools.slice(0, 5).map((t) => (
-            <Row key={t.name} label={t.name} share={t.share} value={usd(t.cost)} />
+            <Row key={t.name} label={t.name} share={t.share} value={amount(t.amount, view.unit)} />
           ))}
           <hr />
-          <Row className="total" label="API 标价" value={usd(view.cost)} />
-          {plan ? (
+          {/* Tools without a list price have no dollar value to set a subscription against. */}
+          {view.unit === 'usd' && (
             <>
-              <Row label={`订阅 ${view.months} 个月`} value={usd(paid)} />
-              <Row className="big" label="值回" value={`${Math.round(view.cost / paid).toLocaleString('en-US')} 倍`} />
+              <Row className="total" label="API 标价" value={usd(view.cost)} />
+              {plan ? (
+                <>
+                  <Row label={`订阅 ${view.months} 个月`} value={usd(paid)} />
+                  <Row className="big" label="值回" value={`${Math.round(view.cost / paid).toLocaleString('en-US')} 倍`} />
+                </>
+              ) : (
+                <Row label="订阅" value="公司买单" />
+              )}
+              <hr />
             </>
-          ) : (
-            <Row label="订阅" value="公司买单" />
           )}
-          <hr />
           <Row label="Token" value={`${view.tokens.value} ${view.tokens.unit}`} />
           {view.streak > 0 && <Row label="最长连续" value={`${view.streak} 天`} />}
           {r && r.lateNights > 0 && <Row label="凌晨开工" value={`${r.lateNights} 夜`} />}

@@ -1,6 +1,6 @@
 import type { ToolId } from '../../scanner/src/schema.ts';
 
-/** Display names for ccusage's tool ids; an id without one is shown as it is. */
+/** Display names for tool ids (ccusage's, plus our own readers'); an id without one is shown as it is. */
 const TOOL_NAMES: Record<string, string> = {
   claude: 'Claude Code',
   codex: 'Codex',
@@ -22,6 +22,8 @@ const TOOL_NAMES: Record<string, string> = {
   hermes: 'Hermes',
   codebuff: 'Codebuff',
   openclaw: 'OpenClaw',
+  codebuddy: 'CodeBuddy',
+  workbuddy: 'WorkBuddy',
 };
 
 export function toolName(tool: ToolId): string {

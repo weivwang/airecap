@@ -1,6 +1,7 @@
 # AI 年度小票
 
-一条命令，把你今年在 Claude Code、Codex 等 AI 编程工具上的用量，打成一张可以晒的年度小票。
+把你今年在 Claude Code、Codex、CodeBuddy 等 AI 编程工具上的用量，打成一张可以晒的年度小票；
+还能上排行榜，和朋友 PK。
 
 ## 怎么跑
 
@@ -9,7 +10,10 @@ npm install
 npm run dev -w @ai-wrapped/web                      # 网站，http://localhost:3210
 npm run scan -w ai-wrapped                          # 扫描本机，确认后上传并打开你的报告
 npm run scan -w ai-wrapped -- --out report.json     # 只在本地存一份报告，不上传
+npm run seed -w @ai-wrapped/web                     # 往本机数据库放几个示例用户，看排行榜和 PK
 ```
+
+不想开终端的人，把首页那句话发给自己的 AI 编程助手，由它来跑同一条命令。
 
 网站地址用 `--site` 或环境变量 `AI_WRAPPED_SITE` 指定，默认是本机的 `http://localhost:3210`。
 
@@ -21,17 +25,23 @@ npm run scan -w ai-wrapped -- --out report.json     # 只在本地存一份报�
 （定义见 [`packages/scanner/src/schema.ts`](packages/scanner/src/schema.ts)）。
 对话内容、文件路径、项目名、会话编号都不会被读出本机，服务端也不保存任何单次会话的信息；
 上传的内容带了别的字段，接口会直接拒收。
+
+上传后只有你的浏览器拿到一把钥匙（服务端只存它的哈希），凭它可以上榜、下榜或删除整份报告。
+上榜时填的昵称是服务端额外保存的唯一一项内容。
 代码全部开源，可以自己核对。
 
 ## 数据从哪来
 
 - token、花费、对话数：本机运行 [ccusage](https://github.com/ryoppippi/ccusage)（关闭它的遥测），数字和其他用量榜一致。
-- 作息、同时开工、子 Agent：我们自己读 Claude Code 和 Codex 的本地记录，只取每次回复的时间。
+- ccusage 不支持的工具（目前是 CodeBuddy 和 WorkBuddy）：我们自己读它们的本地记录，只取 token 数。
+  这些工具没有公开标价，所以只算 token、不算金额；ccusage 哪天支持了，自动改用它的数字。
+- 作息、同时开工、子 Agent：我们自己读 Claude Code、Codex、CodeBuddy、WorkBuddy 的本地记录，只取每次回复的时间。
+- 豆包桌面端的本地记录里没有 token 数，暂时统计不了。
 
 ## 目录
 
 - `packages/scanner` 本机扫描，产出报告
 - `packages/insights` 从报告算出页面要展示的内容和年度人格
-- `apps/web` 网站：首页、报告页、分享小票，以及接收报告的接口
+- `apps/web` 网站：首页、报告页、分享小票、排行榜、PK、链接预览图，以及接收报告的接口
 
 MIT License

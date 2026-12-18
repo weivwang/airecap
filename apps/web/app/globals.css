@@ -120,8 +120,36 @@ a { color: inherit; text-decoration: none; }
   border: 1px solid var(--line); background: var(--surface); color: var(--text);
 }
 .actions button:first-child { background: var(--text); color: var(--bg); border-color: var(--text); }
-.mine { margin-top: 22px; font-size: 15px; color: var(--text-2); text-decoration: underline; text-underline-offset: 4px; }
+.mine { font-size: 15px; color: var(--text-2); text-decoration: underline; text-underline-offset: 4px; }
 .mine:hover { color: var(--text); }
+
+/* under a receipt: what this viewer can do next */
+.after { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-top: 22px; min-height: 44px; }
+.cta {
+  font: 600 16px var(--sans); border-radius: 999px; padding: 13px 34px;
+  background: var(--text); color: var(--bg);
+}
+.seg.join input { width: 9.5em; text-align: left; }
+.standing { display: flex; align-items: baseline; gap: 16px; font-size: 16px; }
+.standing a { font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.standing button, .quiet {
+  font: 14px var(--sans); color: var(--text-3); background: none; border: 0; padding: 0; cursor: pointer;
+}
+.standing button:hover, .quiet:hover { color: var(--text-2); }
+
+/* two receipts against each other */
+.versus { display: flex; gap: 12px; margin: 4px 0; text-align: center; }
+.versus > div { flex: 1; min-width: 0; }
+.versus .stamp { width: 100%; margin: 6px 0 8px; }
+.versus > div:last-child .stamp { transform: rotate(5deg); }
+.versus b { display: block; font: 600 12px/1.5 var(--sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row.duel span { flex: 1; min-width: 0; width: auto; margin: 0; color: var(--ink-2); }
+.row.duel span:first-child { text-align: left; }
+.row.duel span:nth-child(2) { flex: none; width: 6.4em; text-align: center; }
+.row.duel span:last-child { text-align: right; }
+.row.duel .win { color: var(--ink); font-weight: 700; }
+.score { flex: 1; font: 700 44px/1 var(--mono); letter-spacing: -.02em; }
+.score i { font-style: normal; color: var(--ink-2); margin: 0 .32em; }
 
 /* ── the command to run ──────────────────────────────────────────────── */
 .command {
@@ -129,7 +157,15 @@ a { color: inherit; text-decoration: none; }
   background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 8px 8px 8px 20px;
 }
 .command code { font: 600 17px var(--mono); white-space: nowrap; overflow-x: auto; }
-.command code::before { content: "$ "; color: var(--text-3); }
+.command.terminal code::before { content: "$ "; color: var(--text-3); }
+/* The sentence for an agent is prose: it wraps, and reads in the page's own face. */
+.command.ai { align-items: flex-end; text-align: left; }
+.command.ai code { font: 500 16px/1.6 var(--sans); white-space: normal; padding: 6px 0; }
+.command.ai code span { white-space: nowrap; }
+.start { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; max-width: 30em; }
+.start .command { margin-top: 0; }
+.receipt .start { align-items: center; margin-top: 24px; }
+.receipt .start .seg { margin-top: 0; }
 .command button {
   font: 600 15px var(--sans); border: 0; border-radius: 9px; padding: 9px 16px; cursor: pointer; min-width: 4.6em;
   background: var(--text); color: var(--bg);
@@ -142,20 +178,39 @@ a { color: inherit; text-decoration: none; }
 }
 .home .pitch { flex: 1; min-width: 0; }
 .home h1 { font-size: clamp(32px, 4.6vw, 56px); font-weight: 700; letter-spacing: -.04em; line-height: 1.08; margin-bottom: 20px; }
-.home .sub { font-size: 15px; margin-top: 18px; }
+.home .sub { font-size: 15px; margin: 18px 0 22px; }
 .home > a { flex: none; width: min(420px, 100%); transition: transform .2s; }
 .home > a:hover { transform: translateY(-4px) rotate(-.6deg); }
 .home .card { width: 100%; }
 
+
+/* ── board ───────────────────────────────────────────────────────────── */
+.board { width: min(640px, 100%); margin: 0 auto; padding: 64px 20px 80px; display: flex; flex-direction: column; align-items: center; }
+.board h1 { font-size: 34px; font-weight: 700; letter-spacing: -.03em; margin-bottom: 24px; }
+.seg a { font: 600 15px var(--sans); color: var(--text-2); padding: 8px 16px; border-radius: 999px; white-space: nowrap; }
+.seg a[aria-current="page"] { background: var(--text); color: var(--bg); }
+.board ol { list-style: none; padding: 0; width: 100%; margin: 28px 0 36px; }
+.board li a { display: flex; align-items: center; gap: 16px; padding: 14px 12px; border-radius: 12px; }
+.board li a:hover { background: var(--surface); }
+.board li + li { border-top: 1px solid var(--line); }
+.board .rank { width: 2em; text-align: center; font: 700 17px var(--sans); color: var(--text-3); font-variant-numeric: tabular-nums; }
+.board li:nth-child(-n+3) .rank { color: var(--text); }
+.board .who { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.board .who b { font-size: 16px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.board .who small { font-size: 13px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.board strong { font: 700 18px var(--sans); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.board > .sub { margin: 56px 0; }
+
 @media (max-width: 980px) {
   .home { flex-direction: column; justify-content: center; text-align: center; gap: 40px; }
-  .home .pitch { flex: none; }
+  .home .pitch { flex: none; display: flex; flex-direction: column; align-items: center; }
+  .start { align-items: center; }
 }
 @media (max-width: 560px) {
   .report section { padding: 56px 20px; }
   .tile strong { font-size: 38px; }
   .paper-shadow { width: 86%; }
-  .seg button { padding: 8px 11px; font-size: 14px; }
+  .seg button, .seg a { padding: 8px 11px; font-size: 14px; }
   .seg input { width: 4.8em; padding: 8px 10px; font-size: 14px; }
   .actions button { padding: 12px 18px; min-width: 0; }
 }
