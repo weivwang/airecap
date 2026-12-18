@@ -4,7 +4,7 @@
 export function PlanPicker({ plans, plan, onChange }: { plans: number[]; plan: number; onChange: (plan: number) => void }) {
   const typed = !plans.includes(plan);
   return (
-    <div className="seg" role="group" aria-label="每月订阅">
+    <div className="seg" role="group" aria-label="每月实付">
       {plans.map((p) => (
         <button key={p} type="button" aria-pressed={p === plan} onClick={() => onChange(p)}>
           {p ? `$${p}` : '公司买单'}
@@ -15,7 +15,7 @@ export function PlanPicker({ plans, plan, onChange }: { plans: number[]; plan: n
         min={1}
         inputMode="numeric"
         placeholder="自己填"
-        aria-label="自己填每月订阅金额"
+        aria-label="自己填每月实付金额"
         className={typed ? 'on' : undefined}
         value={typed ? plan : ''}
         onChange={(e) => {

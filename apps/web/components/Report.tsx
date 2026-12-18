@@ -67,90 +67,66 @@ export function Report({
     window.history.replaceState(null, '', url);
   }, [plan, sample]);
 
-  const picker = <PlanPicker plans={PLANS} plan={plan} onChange={setPlan} />;
   const r = view.rhythm;
-  const top = view.tools[0];
+
+  const tokens = `${view.tokens.value} ${view.tokens.unit}`;
 
   return (
-    <main className="report">
-      <section>
-        <p className="label">{view.year} · {sample ? '示例' : '你和 AI'}</p>
-        <p className="hero">{view.tokens.value}<small>{view.tokens.unit} token</small></p>
-        <p className="sub">{view.sessions} 次对话 · 活跃 {view.activeDays} 天</p>
-      </section>
-
-      {priced && <section>
-        <p className="label">按 API 标价，这些值</p>
-        <p className="hero">{usd(view.cost)}</p>
-        <div className="paid">
-          <span className="label">每月订阅</span>
-          {picker}
-        </div>
-        <p className="back">
-          {plan ? (
-            <><small>{view.months} 个月值回</small>{Math.round(view.cost / paid).toLocaleString('en-US')} 倍</>
-          ) : (
-            <><small>公司买单</small>白用</>
-          )}
-        </p>
-      </section>}
-
-      <section>
-        <p className="label">{priced ? '每日 API 消耗' : '每日 Token 消耗'}</p>
-        <DailyChart tools={view.tools} daily={view.daily} unit={view.unit} />
-      </section>
-
-      {top && (
-        <section>
-          <p className="label">主力工具</p>
-          <p className="hero">{top.name}<small>{top.share}</small></p>
-          <div className="share-bar">
-            {view.tools.map((t) => (
-              <span key={t.name} style={{ flex: Math.max(t.ratio, 0.004), background: t.color }} title={`${t.name} ${t.share}（${priced ? '按 API 标价' : '按 token'}）`} />
-            ))}
-          </div>
-          <div className="legend">
-            {view.tools.map((t) => (
-              <span key={t.name}><i style={{ background: t.color }} />{t.name}<b>{t.share}</b></span>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {r && (
-        <section>
-          <p className="label">作息</p>
-          <Heat heat={r.heat} />
-          <div className="tiles">
-            <Tile label="最活跃" value={r.peakHour > 12 ? r.peakHour - 12 : r.peakHour} unit="点" before={dayPart(r.peakHour)} />
-            {r.lateNights > 0 && <Tile label="凌晨还在跑" value={r.lateNights} unit="夜" />}
-            {view.streak > 0 && <Tile label="最长连续" value={view.streak} unit="天" />}
-          </div>
-        </section>
-      )}
-
-      {r && (
-        <section>
-          <p className="label">当老板</p>
-          <div className="tiles">
-            {r.parallel > 0 && <Tile label="最多同时开工" value={r.parallel} unit="个 Agent" />}
-            {r.subagents && <Tile label="派出子 Agent" value={r.subagents} unit="个" />}
-            <Tile label="累计使用时长" value={r.activeHours} unit="小时" />
-            {r.longest && <Tile label="最长一次对话" value={r.longest} unit="小时" />}
-          </div>
-        </section>
-      )}
-
-      <section className="receipt">
+    <main className="sheet">
+      {/* The receipt and what to do with it come first; everything else is detail below. */}
+      <section className="top">
         <Receipt ref={card} view={view} plan={plan} persona={persona} qr={qr} sample={sample} />
-        {priced && picker}
-        {id === undefined ? (
-          <GetStarted start={start} />
-        ) : (
-          <>
-            <ShareActions card={card} name={`ai-${view.year}`} />
-            <ReportFooter id={id} plan={plan} standing={standing} />
-          </>
+        <div className="side">
+          <p className="label">{view.year} · {sample ? '示例' : priced ? '按 API 标价折算' : '全年用量'}</p>
+          <p className="hero">
+            {priced ? usd(view.cost) : <>{view.tokens.value}<small>{view.tokens.unit} token</small></>}
+          </p>
+          <p className="sub">{priced && `${tokens} token · `}{view.sessions} 次对话 · 活跃 {view.activeDays} 天</p>
+          {priced && (
+            <div className="paid">
+              <span className="label">每月实付</span>
+              <PlanPicker plans={PLANS} plan={plan} onChange={setPlan} />
+            </div>
+          )}
+          {id === undefined ? (
+            <GetStarted start={start} />
+          ) : (
+            <>
+              <ShareActions card={card} name={`xiaopiao-${view.year}`} />
+              <ReportFooter id={id} plan={plan} standing={standing} />
+            </>
+          )}
+        </div>
+      </section>
+
+      <section className="details">
+        <div>
+          <p className="label">{priced ? '每日 API 消耗' : '每日 Token 消耗'}</p>
+          <DailyChart tools={view.tools} daily={view.daily} unit={view.unit} />
+        </div>
+
+        {r && (
+          <div>
+            <p className="label">作息</p>
+            <Heat heat={r.heat} />
+            <div className="tiles">
+              <Tile label="最活跃" value={r.peakHour > 12 ? r.peakHour - 12 : r.peakHour} unit="点" before={dayPart(r.peakHour)} />
+              {r.lateNights > 0 && <Tile label="凌晨还在跑" value={r.lateNights} unit="夜" />}
+              {view.streak > 0 && <Tile label="最长连续" value={view.streak} unit="天" />}
+            </div>
+          </div>
+        )}
+
+        {r && (
+          <div>
+            <p className="label">当老板</p>
+            <div className="tiles">
+              {r.parallel > 0 && <Tile label="最多同时开工" value={r.parallel} unit="个 Agent" />}
+              {r.subagents && <Tile label="派出子 Agent" value={r.subagents} unit="个" />}
+              <Tile label="累计使用时长" value={r.activeHours} unit="小时" />
+              {r.longest && <Tile label="最长一次对话" value={r.longest} unit="小时" />}
+            </div>
+          </div>
         )}
       </section>
     </main>
