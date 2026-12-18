@@ -1,4 +1,4 @@
-import type { Rhythm, ToolId, UsageReport } from '../../scanner/src/schema.js';
+import type { Rhythm, ToolId, UsageReport } from '../../scanner/src/schema.ts';
 
 export interface ToolShare {
   tool: ToolId;

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Rhythm, UsageReport, UsageRow } from '../../scanner/src/schema.js';
-import { derive } from '../src/derive.js';
-import { zhBig } from '../src/format.js';
-import { persona } from '../src/persona.js';
+import type { Rhythm, UsageReport, UsageRow } from '../../scanner/src/schema.ts';
+import { derive } from '../src/derive.ts';
+import { zhBig } from '../src/format.ts';
+import { persona } from '../src/persona.ts';
 
 const row = (date: string, tool: string, cost: number, over: Partial<UsageRow> = {}): UsageRow => ({
   date,

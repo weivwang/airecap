@@ -1,4 +1,4 @@
-import type { ToolId } from '../../scanner/src/schema.js';
+import type { ToolId } from '../../scanner/src/schema.ts';
 
 /** Display names for ccusage's tool ids; an id without one is shown as it is. */
 const TOOL_NAMES: Record<string, string> = {

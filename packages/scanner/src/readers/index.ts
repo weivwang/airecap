@@ -1,5 +1,5 @@
-import type { Reader } from '../schema.js';
-import { claudeReader } from './claude.js';
-import { codexReader } from './codex.js';
+import type { Reader } from '../schema.ts';
+import { claudeReader } from './claude.ts';
+import { codexReader } from './codex.ts';
 
 export const readers: Reader[] = [claudeReader, codexReader];

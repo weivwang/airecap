@@ -2,8 +2,8 @@ import { readdirSync, statSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import {
   distinctRoots, lines, object, scanFiles, timestamp, type Candidate, type JsonObject,
-} from '../lines.js';
-import type { Reader, ReadStats } from '../schema.js';
+} from '../lines.ts';
+import type { Reader, ReadStats } from '../schema.ts';
 
 const markers = [Buffer.from('"cache_read_input_tokens"')];
 

@@ -3,12 +3,12 @@ import { mkdirSync, symlinkSync, utimesSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import * as zlib from 'node:zlib';
-import { claudeReader } from '../src/readers/claude.js';
-import { codexReader } from '../src/readers/codex.js';
+import { claudeReader } from '../src/readers/claude.ts';
+import { codexReader } from '../src/readers/codex.ts';
 import {
   active, archived, claude, codex, conversation, count, fixture, project, read,
   record, secret, session, ts,
-} from './fixtures/logs.js';
+} from './fixtures/logs.ts';
 
 const zstd = zlib as typeof zlib & {
   zstdCompressSync?: (data: Buffer) => Buffer;

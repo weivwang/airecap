@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 import { Readable, type Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import * as zlib from 'node:zlib';
-import type { ReadOptions, ReadStats, TimingEvent } from './schema.js';
+import type { ReadOptions, ReadStats, TimingEvent } from './schema.ts';
 
 const chunkSize = 1024 * 1024;
 const concurrency = 8;

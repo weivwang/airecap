@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { reportFromCcusage, runCcusage } from '../src/ccusage.js';
+import { reportFromCcusage, runCcusage } from '../src/ccusage.ts';
 
 const breakdown = {
   modelName: 'vendor/model:v1[fast]', inputTokens: 3, outputTokens: 2,

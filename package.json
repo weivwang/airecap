@@ -2,7 +2,8 @@
   "name": "ai-wrapped-monorepo",
   "private": true,
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "apps/*"
   ],
   "scripts": {
     "test": "npm test --workspaces --if-present",
@@ -10,10 +11,6 @@
   },
   "engines": {
     "node": ">=20"
-  },
-  "devDependencies": {
-    "esbuild": "^0.28.2",
-    "qrcode": "^1.5.4"
   },
   "type": "module"
 }

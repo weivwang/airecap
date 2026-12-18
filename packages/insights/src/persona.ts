@@ -1,5 +1,5 @@
-import type { Insights } from './derive.js';
-import { pct, toolName, usd, zhBig } from './format.js';
+import type { Insights } from './derive.ts';
+import { pct, toolName, usd, zhBig } from './format.ts';
 
 /**
  * The offline persona: picked by rules, written from templates. The hosted report replaces the

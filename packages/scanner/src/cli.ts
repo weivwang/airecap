@@ -3,12 +3,17 @@ import { statSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { createInterface } from 'node:readline';
 import { parseArgs } from 'node:util';
-import { aggregateRhythm } from './aggregate.js';
-import { reportFromCcusage, runCcusage, validDate } from './ccusage.js';
-import { distinctRoots } from './lines.js';
-import { readers } from './readers/index.js';
-import { SCHEMA_VERSION, type Reader, type UsageReport } from './schema.js';
+import { aggregateRhythm } from './aggregate.ts';
+import { reportFromCcusage, runCcusage } from './ccusage.ts';
+import { distinctRoots } from './lines.ts';
+import { messages } from './messages.ts';
+import { readers } from './readers/index.ts';
+import { SCHEMA_VERSION, type Reader, type UsageReport } from './schema.ts';
+import { DEFAULT_SITE, httpUrl } from './site.ts';
+import { openInBrowser, UploadError, uploadReport } from './upload.ts';
+import { validDate } from './validate.ts';
 
 class CliError extends Error {}
 
@@ -17,6 +22,8 @@ function flags() {
     options: {
       year: { type: 'string' }, from: { type: 'string' }, to: { type: 'string' },
       dir: { type: 'string', multiple: true }, out: { type: 'string' }, pretty: { type: 'boolean' },
+      json: { type: 'boolean' }, yes: { type: 'boolean' }, 'no-open': { type: 'boolean' },
+      site: { type: 'string' },
     },
     tokens: true,
   });
@@ -26,6 +33,7 @@ function flags() {
     if (seen.has(token.name)) throw new CliError('Repeated flag --' + token.name);
     seen.add(token.name);
   }
+  if (values.json && values.out !== undefined) throw new CliError('Choose either --json or --out.');
   return values;
 }
 
@@ -66,6 +74,47 @@ function accepts(reader: Reader, root: string) {
   return root && dirs.some(dir => isDirectory(join(root, dir)));
 }
 
+async function confirmUpload(prompt: string) {
+  const input = createInterface({ input: process.stdin, output: process.stderr, prompt });
+  try {
+    input.prompt();
+    for await (const answer of input) return /^(?:y|yes)?$/i.test(answer);
+    return false;
+  } finally {
+    input.close();
+  }
+}
+
+/** `tools` and `days` count what the person used: the scanned range itself is mostly empty days. */
+async function share(report: UsageReport, options: ReturnType<typeof flags>, tools: number, days: number) {
+  const text = messages(process.env);
+  const site = options.site ?? process.env.AI_WRAPPED_SITE ?? DEFAULT_SITE;
+  if (!httpUrl(site)) throw new CliError(text.invalidSite);
+  const manifest = text.manifest({ days, tools, rhythm: report.rhythm !== null });
+  process.stderr.write(manifest + '\n');
+  if (!options.yes) {
+    if (!process.stdin.isTTY || !process.stderr.isTTY) {
+      process.stderr.write(text.nonInteractive + '\n');
+      return;
+    }
+    if (!await confirmUpload(text.prompt)) {
+      process.stderr.write(text.cancelled + '\n');
+      return;
+    }
+  }
+
+  try {
+    const { url } = await uploadReport(report, site);
+    process.stdout.write(url + '\n');
+    if (!options['no-open']) openInBrowser(url);
+  } catch (error) {
+    if (error instanceof UploadError && error.reason === 'validation') {
+      throw new CliError('Internal error: report failed validation.');
+    }
+    throw new CliError(text.failure(error instanceof UploadError ? error.status : 'network'));
+  }
+}
+
 async function main() {
   const options = flags();
   const { from, to, since, until } = windowFor(options);
@@ -85,7 +134,7 @@ async function main() {
         accepted = true;
       }
     }
-    if (!accepted) throw new CliError('Unrecognized --dir ' + JSON.stringify(dir));
+    if (!accepted) throw new CliError('Unrecognized --dir.');
   }
 
   const claudeRoots = distinctRoots(scans
@@ -133,13 +182,14 @@ async function main() {
   for (const { name, stats, responses } of scans) {
     process.stderr.write(`${name}  ${numbers.format(stats.files)} files, ${numbers.format(responses)} responses\n`);
   }
-  const tools = new Set(usage.sessions.map(entry => entry.tool));
+  const tools = new Set(report.sessions.map(entry => entry.tool));
   const days = new Set<string>();
-  for (const row of usage.rows) {
+  for (const row of report.rows) {
     tools.add(row.tool);
     days.add(row.date);
   }
   process.stderr.write(`Usage  ${numbers.format(tools.size)} tools, ${numbers.format(days.size)} days\n`);
+  if (options.out === undefined && !options.json) return share(report, options, tools.size, days.size);
   const json = JSON.stringify(report, null, options.pretty ? 2 : undefined) + '\n';
   if (options.out === undefined) {
     process.stdout.write(json);

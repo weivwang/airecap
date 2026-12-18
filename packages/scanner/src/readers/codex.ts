@@ -1,8 +1,8 @@
 import { basename, join } from 'node:path';
 import {
   distinctRoots, lines, object, scanFiles, timestamp, type Candidate,
-} from '../lines.js';
-import type { Reader, ReadStats, TimingEvent } from '../schema.js';
+} from '../lines.ts';
+import type { Reader, ReadStats, TimingEvent } from '../schema.ts';
 
 const markers = [
   'token_usage_record', 'token_count', 'turn_context', 'session_meta', 'thread_settings_applied',

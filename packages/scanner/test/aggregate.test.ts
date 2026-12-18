@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { aggregateRhythm } from '../src/aggregate.js';
-import type { TimingEvent } from '../src/schema.js';
+import { aggregateRhythm } from '../src/aggregate.ts';
+import type { TimingEvent } from '../src/schema.ts';
 
 const opts = {
   timezone: 'America/Los_Angeles', from: '2024-06-03', to: '2024-06-04',

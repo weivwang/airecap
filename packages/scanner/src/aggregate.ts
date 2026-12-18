@@ -1,4 +1,4 @@
-import type { Rhythm, TimingEvent, ToolId } from './schema.js';
+import type { Rhythm, TimingEvent, ToolId } from './schema.ts';
 
 const minute = 60_000;
 const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];

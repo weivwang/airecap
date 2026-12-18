@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import type { TestContext } from 'node:test';
-import type { Reader, TimingEvent } from '../../src/schema.js';
+import type { Reader, TimingEvent } from '../../src/schema.ts';
 
 export const project = 'private-project-sentinel';
 export const secret = 'private-prompt-sentinel';
