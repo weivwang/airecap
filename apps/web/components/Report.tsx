@@ -5,7 +5,7 @@ import type { Insights } from '@insights/derive';
 import { persona as pickPersona } from '@insights/persona';
 import { PLANS } from '@/lib/plan';
 import { usd, type ReportView } from '@/lib/view';
-import { GetStarted } from './GetStarted';
+import { GetStarted, type Start } from './GetStarted';
 import { DailyChart } from './DailyChart';
 import { Heat } from './Heat';
 import { PlanPicker } from './PlanPicker';
@@ -35,6 +35,7 @@ export function Report({
   view,
   insights,
   qr,
+  start,
   initialPlan,
   id,
   standing = null,
@@ -42,6 +43,8 @@ export function Report({
   view: ReportView;
   insights: Insights;
   qr: Qr;
+  /** How a visitor gets a receipt of their own. */
+  start: Start;
   /** The subscription the link carries, when it carries one. */
   initialPlan: number | null;
   /** The stored report's id. Without one the numbers are made up: nothing to share, so the page ends with how to get your own. */
@@ -71,7 +74,7 @@ export function Report({
   return (
     <main className="report">
       <section>
-        <p className="label">{view.year} · 你和 AI</p>
+        <p className="label">{view.year} · {sample ? '示例' : '你和 AI'}</p>
         <p className="hero">{view.tokens.value}<small>{view.tokens.unit} token</small></p>
         <p className="sub">{view.sessions} 次对话 · 活跃 {view.activeDays} 天</p>
       </section>
@@ -142,7 +145,7 @@ export function Report({
         <Receipt ref={card} view={view} plan={plan} persona={persona} qr={qr} sample={sample} />
         {priced && picker}
         {id === undefined ? (
-          <GetStarted />
+          <GetStarted start={start} />
         ) : (
           <>
             <ShareActions card={card} name={`ai-${view.year}`} />

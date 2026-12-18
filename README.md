@@ -8,12 +8,13 @@
 ```sh
 npm install
 npm run dev -w @ai-wrapped/web                      # 网站，http://localhost:3210
-npm run scan -w ai-wrapped                          # 扫描本机，确认后上传并打开你的报告
-npm run scan -w ai-wrapped -- --out report.json     # 只在本地存一份报告，不上传
+npm run scan -w ai-xiaopiao                         # 扫描本机，确认后上传并打开你的报告
+npm run scan -w ai-xiaopiao -- --out report.json    # 只在本地存一份报告，不上传
 npm run seed -w @ai-wrapped/web                     # 往本机数据库放几个示例用户，看排行榜和 PK
 ```
 
-不想开终端的人，把首页那句话发给自己的 AI 编程助手，由它来跑同一条命令。
+访客用的命令是 `npx <网站地址>/cli.tgz`：命令行工具由网站自己提供（`apps/web/scripts/pack-cli.mjs` 打包），
+不依赖 npm 上的包名。不想开终端的人，把首页那句话发给自己的 AI 编程助手，由它来跑同一条命令。
 
 网站地址用 `--site` 或环境变量 `AI_WRAPPED_SITE` 指定，默认是本机的 `http://localhost:3210`。
 

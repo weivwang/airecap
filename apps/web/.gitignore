@@ -2,3 +2,5 @@
 .data/
 next-env.d.ts
 *.tsbuildinfo
+public/cli.tgz
+.cli-pack/

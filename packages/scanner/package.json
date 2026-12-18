@@ -1,10 +1,10 @@
 {
-  "name": "ai-wrapped",
+  "name": "ai-xiaopiao",
   "version": "0.0.1",
   "description": "Scan your local AI coding logs into one year-in-review report. Only numbers leave your machine.",
   "type": "module",
   "bin": {
-    "ai-wrapped": "dist/cli.js"
+    "ai-xiaopiao": "dist/cli.js"
   },
   "files": [
     "dist"

@@ -6,13 +6,13 @@ import { demoReport } from '@/lib/demo';
 import { reportProps } from '@/lib/report-page';
 
 export default async function HomePage() {
-  const { insights, view, qr } = await reportProps(demoReport());
+  const { insights, view, qr, start } = await reportProps(demoReport());
   const plan = view.defaultPlan;
   return (
     <main className="home">
       <div className="pitch">
         <h1>你今年用 AI 写代码<br />花了多少？</h1>
-        <GetStarted />
+        <GetStarted start={start} />
         <p className="sub">需在电脑运行 · 只传汇总数字 · 代码开源</p>
         <Link className="mine" href="/board">排行榜</Link>
       </div>

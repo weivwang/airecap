@@ -9,7 +9,10 @@
     "start": "next start -p 3210",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "node --import tsx --test test/*.test.ts",
-    "seed": "node --import tsx scripts/seed-board.ts"
+    "seed": "node --import tsx scripts/seed-board.ts",
+    "pack-cli": "node scripts/pack-cli.mjs",
+    "predev": "node scripts/pack-cli.mjs",
+    "prebuild": "node scripts/pack-cli.mjs"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",
