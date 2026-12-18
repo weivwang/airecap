@@ -76,13 +76,14 @@ async function* readFile(path: string, stats: ReadStats): AsyncGenerator<Candida
 
 export const codexReader: Reader = {
   tool: 'codex',
+  label: 'Codex',
   defaultRoots(env, home) {
     return distinctRoots([env.CODEX_HOME ?? '', join(home, '.codex')]);
   },
   read(roots, opts) {
     return scanFiles(roots, [
-      { directory: 'sessions', recursive: true, matches: name => /^rollout-.*\.jsonl$/.test(name) },
-      { directory: 'archived_sessions', recursive: false, matches: name => /^rollout-.*\.jsonl(?:\.zst)?$/.test(name) },
+      { directory: 'sessions', matches: name => /^rollout-.*\.jsonl$/.test(name) },
+      { directory: 'archived_sessions', depth: 0, matches: name => /^rollout-.*\.jsonl(?:\.zst)?$/.test(name) },
     ], opts, path => readFile(path, opts.stats));
   },
 };

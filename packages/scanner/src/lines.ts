@@ -14,16 +14,19 @@ const { createZstdDecompress } = zlib as typeof zlib & {
   createZstdDecompress?: (options: { chunkSize: number }) => Transform;
 };
 
+export function rootKey(path: string): string {
+  try {
+    return realpathSync(path);
+  } catch {
+    return resolve(path); // Conventional homes needn't exist.
+  }
+}
+
 export function distinctRoots(paths: string[]): string[] {
   const roots = new Map<string, string>();
   for (const path of paths) {
     if (!path) continue;
-    let key: string;
-    try {
-      key = realpathSync(path);
-    } catch {
-      key = resolve(path); // Conventional homes needn't exist.
-    }
+    const key = rootKey(path);
     if (!roots.has(key)) roots.set(key, path);
   }
   return [...roots.values()];
@@ -51,6 +54,16 @@ function parse(line: Buffer, stats: ReadStats): JsonObject | undefined {
   stats.skipped++;
 }
 
+// Even without a marker, count obviously broken records without decoding the
+// text. Unrelated, well-framed objects still skip JSON.parse entirely.
+function brokenRecord(line: Buffer): boolean {
+  let start = 0;
+  let end = line.length - 1;
+  while (start <= end && line[start]! <= 0x20) start++;
+  while (end >= start && line[end]! <= 0x20) end--;
+  return start <= end && (line[start] !== 0x7b || line[end] !== 0x7d);
+}
+
 // A marker can occur at the very end of a huge line. For seekable input we
 // can discard an unmatched prefix and fetch it again only in that rare case.
 async function readRange(file: FileHandle, start: number, length: number) {
@@ -75,7 +88,10 @@ async function* split(chunks: AsyncIterable<Buffer>, markers: Buffer[], stats: R
   let discarded = false;
 
   async function finishLine() {
-    if (!matched) return;
+    if (!matched) {
+      if (fragments.length === 1 && brokenRecord(fragments[0]!)) stats.skipped++;
+      return;
+    }
     const line = discarded ? await readRange(file!, position, length) : Buffer.concat(fragments, length);
     return parse(line, stats);
   }
@@ -90,6 +106,8 @@ async function* split(chunks: AsyncIterable<Buffer>, markers: Buffer[], stats: R
         if (matches(part)) {
           const record = parse(part, stats);
           if (record) yield record;
+        } else if (brokenRecord(part)) {
+          stats.skipped++;
         }
         position += part.length + 1;
       } else {
@@ -159,10 +177,15 @@ export interface Candidate {
 interface Source {
   directory: string;
   matches: (name: string) => boolean;
-  recursive: boolean;
+  /** Exact number of subdirectories to descend, or unlimited when omitted. */
+  depth?: number;
 }
 
-async function discover(dir: string, source: Source, paths: string[], stats: ReadStats) {
+export function sourceFiles(root: string, source: Source, stats: ReadStats) {
+  return discover(join(root, source.directory), source, stats, 0);
+}
+
+async function* discover(dir: string, source: Source, stats: ReadStats, depth: number): AsyncGenerator<string> {
   let entries;
   try {
     entries = await readdir(dir, { withFileTypes: true });
@@ -171,10 +194,10 @@ async function discover(dir: string, source: Source, paths: string[], stats: Rea
     return;
   }
   for (const entry of entries) {
-    if (entry.isDirectory() && source.recursive) {
-      await discover(join(dir, entry.name), source, paths, stats);
-    } else if (entry.isFile() && source.matches(entry.name)) {
-      paths.push(join(dir, entry.name));
+    if (entry.isDirectory() && (source.depth === undefined || depth < source.depth)) {
+      yield* discover(join(dir, entry.name), source, stats, depth + 1);
+    } else if (entry.isFile() && (source.depth === undefined || depth === source.depth) && source.matches(entry.name)) {
+      yield join(dir, entry.name);
     }
   }
 }
@@ -189,7 +212,7 @@ export async function* scanFiles(
   for (const root of distinctRoots(roots)) {
     for (const source of sources) {
       const files: string[] = [];
-      await discover(join(root, source.directory), source, files, opts.stats);
+      for await (const path of sourceFiles(root, source, opts.stats)) files.push(path);
       files.sort();
       for (const path of files) paths.push(path);
     }

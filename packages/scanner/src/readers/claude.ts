@@ -50,6 +50,7 @@ async function* readFile(path: string, stats: ReadStats) {
 
 export const claudeReader: Reader = {
   tool: 'claude',
+  label: 'Claude Code',
   defaultRoots(env, home) {
     const roots = [
       ...(env.CLAUDE_CONFIG_DIR ?? '').split(',').map(path => path.trim()),
@@ -74,7 +75,7 @@ export const claudeReader: Reader = {
   },
   read(roots, opts) {
     return scanFiles(roots, [
-      { directory: 'projects', recursive: true, matches: name => name.endsWith('.jsonl') },
+      { directory: 'projects', matches: name => name.endsWith('.jsonl') },
     ], opts, path => readFile(path, opts.stats));
   },
 };

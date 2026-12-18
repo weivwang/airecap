@@ -20,7 +20,7 @@ interface ToolState {
   agents: Set<string>;
 }
 
-function localClock(timeZone: string) {
+export function localClock(timeZone: string) {
   const formatter = new Intl.DateTimeFormat('en-US', {
     timeZone, year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short',
     hour: '2-digit', hourCycle: 'h23',

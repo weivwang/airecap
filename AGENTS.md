@@ -10,9 +10,13 @@ card gets shared. Independent project; unrelated to any other codebase on this m
   (`packages/scanner/src/schema.ts`) leaves a machine: numbers, dates, tool ids, model ids. No
   prompt or reply text, path, project name or session id — not in the report, a log, a database
   row or an error message. A server accepts a report only against that schema's allowlist.
-- **Tokens and cost come from ccusage**, run locally with `DO_NOT_TRACK=1`. Do not write a second
-  token parser; our readers own timing only. A tool ccusage does not cover gets its own reader
-  behind the same report shape.
+  Beside a report the server keeps only the hash of its owner key and, if the owner lists it on
+  the board, the name they typed.
+- **Tokens and cost for every tool ccusage supports come from ccusage** (`DO_NOT_TRACK=1`).
+  Never write a second token parser for a supported tool. A tool ccusage does not support gets
+  its own reader under `packages/scanner/src/readers` and yields tokens at cost 0 (no list price).
+  The scanner automatically drops that reader's usage and session counts once ccusage reports
+  the tool. The reader continues to supply timing.
 
 ## Conventions
 

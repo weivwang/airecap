@@ -6,12 +6,21 @@ if (FAKE_MODE === 'echo') {
 } else if (FAKE_MODE === 'invalid') {
   console.log('invalid private-prompt-sentinel');
 } else if (FAKE_MODE === 'fail' || DO_NOT_TRACK !== '1' ||
-           (EXPECT_ROOTS && EXPECT_ROOTS !== CLAUDE_CONFIG_DIR)) {
+           (EXPECT_ROOTS !== undefined && EXPECT_ROOTS !== (CLAUDE_CONFIG_DIR ?? ''))) {
   console.error('/private-project-sentinel/private-session-period');
   console.log('{"daily":[]}');
   process.exitCode = 17;
 } else if (FAKE_MODE === 'empty') {
   console.log('{}');
+} else if (FAKE_MODE === 'codebuddy') {
+  console.log(JSON.stringify({
+    daily: [{
+      period: '2024-06-02', agents: [{ agent: 'codebuddy', modelBreakdowns: [{
+        modelName: 'priced', inputTokens: 42, outputTokens: 3, cacheCreationTokens: 1, cacheReadTokens: 0, cost: 1.5,
+      }] }],
+    }],
+    session: [{ agent: 'codebuddy', period: 'private-session-period' }],
+  }));
 } else {
   console.error('private-prompt-sentinel');
   console.log(JSON.stringify({

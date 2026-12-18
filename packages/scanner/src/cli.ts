@@ -2,15 +2,17 @@
 import { statSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { parseArgs } from 'node:util';
 import { aggregateRhythm } from './aggregate.ts';
 import { reportFromCcusage, runCcusage } from './ccusage.ts';
-import { distinctRoots } from './lines.ts';
+import { collectExtraUsage, mergeUsage } from './extra-usage.ts';
+import { distinctRoots, rootKey } from './lines.ts';
 import { messages } from './messages.ts';
+import { isBuddyHome } from './readers/codebuddy.ts';
 import { readers } from './readers/index.ts';
-import { SCHEMA_VERSION, type Reader, type UsageReport } from './schema.ts';
+import { SCHEMA_VERSION, type UsageReport } from './schema.ts';
 import { DEFAULT_SITE, httpUrl } from './site.ts';
 import { openInBrowser, UploadError, uploadReport } from './upload.ts';
 import { validDate } from './validate.ts';
@@ -69,9 +71,25 @@ function isDirectory(path: string) {
   }
 }
 
-function accepts(reader: Reader, root: string) {
-  const dirs = reader.tool === 'claude' ? ['projects'] : ['sessions', 'archived_sessions'];
-  return root && dirs.some(dir => isDirectory(join(root, dir)));
+async function toolsForRoot(root: string, buddyHomes: Map<string, string>) {
+  const tools = new Set<string>();
+  if (!root) return tools;
+  if (isDirectory(join(root, 'sessions')) || isDirectory(join(root, 'archived_sessions'))) {
+    tools.add('codex');
+  }
+  if (isDirectory(join(root, 'projects'))) {
+    if (await isBuddyHome(root)) {
+      // Both apps use the same format. Prefer a known home over a name
+      // hint and keep aliases of a home assigned to the same reader.
+      const key = rootKey(root);
+      const tool = buddyHomes.get(key) ?? (/workbuddy/i.test(basename(key)) ? 'workbuddy' : 'codebuddy');
+      buddyHomes.set(key, tool);
+      tools.add(tool);
+    } else {
+      tools.add('claude');
+    }
+  }
+  return tools;
 }
 
 async function confirmUpload(prompt: string) {
@@ -121,20 +139,22 @@ async function main() {
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const scans = readers.map(reader => ({
     reader,
-    name: reader.tool === 'claude' ? 'Claude Code' : 'Codex',
     roots: reader.defaultRoots(process.env, homedir()),
     stats: { files: 0, skipped: 0 },
     responses: 0,
   }));
-  for (const dir of options.dir ?? []) {
-    let accepted = false;
-    for (const scan of scans) {
-      if (accepts(scan.reader, dir)) {
-        scan.roots.push(dir);
-        accepted = true;
-      }
+  const buddyHomes = new Map<string, string>();
+  for (const { reader, roots } of scans) {
+    if (reader.tool === 'codebuddy' || reader.tool === 'workbuddy') {
+      for (const root of roots) buddyHomes.set(rootKey(root), reader.tool);
     }
-    if (!accepted) throw new CliError('Unrecognized --dir.');
+  }
+  for (const dir of options.dir ?? []) {
+    const tools = await toolsForRoot(dir, buddyHomes);
+    if (!tools.size) throw new CliError('Unrecognized --dir.');
+    for (const scan of scans) {
+      if (tools.has(scan.reader.tool)) scan.roots.push(dir);
+    }
   }
 
   const claudeRoots = distinctRoots(scans
@@ -143,21 +163,23 @@ async function main() {
     .filter(isDirectory));
   const numbers = new Intl.NumberFormat('en-US');
   const tty = process.stderr.isTTY;
+  const extra = collectExtraUsage(timezone, from, to);
   let failed = false;
   async function* events() {
     for (const scan of scans) {
-      const { reader, name, roots, stats } = scan;
+      const { reader, roots, stats } = scan;
       let lastUpdate = 0;
       for await (const event of reader.read(roots, {
         since, until, stats,
         onProgress(done, total) {
           if (failed || !tty || (done < total && Date.now() - lastUpdate < 80)) return;
           lastUpdate = Date.now();
-          process.stderr.write(`\r\x1b[2KScanning ${name}  ${numbers.format(done)} / ${numbers.format(total)} files`);
+          process.stderr.write(`\r\x1b[2KScanning ${reader.label}  ${numbers.format(done)} / ${numbers.format(total)} files`);
         },
       })) {
         if (failed) return;
         scan.responses++;
+        extra.add(event);
         yield event;
       }
       if (failed) return;
@@ -175,12 +197,14 @@ async function main() {
   ]);
   const report: UsageReport = {
     schema: SCHEMA_VERSION, generatedAt: new Date().toISOString(), timezone, range: { from, to },
-    ...usage, rhythm, skipped: scans.reduce((sum, scan) => sum + scan.stats.skipped, 0),
+    ...mergeUsage(usage, extra.result()), rhythm, skipped: scans.reduce((sum, scan) => sum + scan.stats.skipped, 0),
   };
 
   // Wait for both sources before printing summaries. A failed scan has one diagnostic.
-  for (const { name, stats, responses } of scans) {
-    process.stderr.write(`${name}  ${numbers.format(stats.files)} files, ${numbers.format(responses)} responses\n`);
+  for (const { reader, stats, responses } of scans) {
+    // A tool that is not installed has nothing to say.
+    if (!stats.files) continue;
+    process.stderr.write(`${reader.label}  ${numbers.format(stats.files)} files, ${numbers.format(responses)} responses\n`);
   }
   const tools = new Set(report.sessions.map(entry => entry.tool));
   const days = new Set<string>();

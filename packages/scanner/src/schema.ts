@@ -7,11 +7,10 @@
  * no project or repository name, no session id. Nothing about a single conversation is stored
  * anywhere; a conversation contributes only to counts.
  *
- * Two sources fill a report, each owning different facts so they never disagree:
- * - ccusage (run locally, telemetry off) owns tokens, cost and session counts for every tool it
- *   knows. Its figures are the ones other usage boards show, so ours match.
- * - our own readers own timing: when responses happened. ccusage reports per day and per
- *   session, never per response, so rhythm cannot be derived from it.
+ * ccusage runs locally with DO_NOT_TRACK=1 and is the only source of tokens, cost and session
+ * counts for every tool it supports. Our readers supply response timing. For tools ccusage
+ * does not support, a reader under packages/scanner/src/readers also supplies tokens at cost
+ * 0 (no list price). Its usage and session counts are dropped once ccusage reports the tool.
  */
 
 export const SCHEMA_VERSION = 1;
@@ -77,7 +76,7 @@ export interface UsageReport {
   rows: UsageRow[];
   /** One entry per tool with at least one conversation, sorted by tool. */
   sessions: ToolSessions[];
-  /** Models ccusage has no list price for; their rows carry cost 0. Sorted. */
+  /** Sorted models with no list price, including those from our own usage readers. Cost is 0. */
   unpricedModels: string[];
   /** Null when no timing reader found any response in the window. */
   rhythm: Rhythm | null;
@@ -86,7 +85,7 @@ export interface UsageReport {
 }
 
 /**
- * One model response as a timing reader sees it. Carries no tokens: ccusage owns those.
+ * One model response. Readers for tools supported by ccusage supply timing only.
  * The two keys exist only to count, stay in memory, and are never written to a report.
  */
 export interface TimingEvent {
@@ -99,11 +98,15 @@ export interface TimingEvent {
   subagent: boolean;
   /** Opaque key of the sub-agent run (one per spawned sub-agent), or null. */
   subagentKey: string | null;
+  /** Set only by a reader for a tool ccusage does not cover. */
+  usage?: { model: string; input: number; output: number; cacheRead: number; cacheWrite: number };
 }
 
 /** A timing reader finds one tool's logs under the given roots and yields its responses. */
 export interface Reader {
   tool: ToolId;
+  /** Human name for progress and summary lines. */
+  label: string;
   /**
    * Directories searched when the user passes none: the tool's default home, the tool's own
    * environment override, and conventional sibling homes.

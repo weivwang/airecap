@@ -34,6 +34,22 @@ export function claude(id: string | undefined, offset = 0, model = 'claude-test'
   };
 }
 
+export function buddy(id: string, timestamp = Date.parse(ts)) {
+  return {
+    id, timestamp, type: 'message', role: 'assistant', sessionId: session,
+    cwd: secret, content: [{ text: secret }], message: { text: secret },
+    providerData: {
+      model: 'default-model', traceId: secret,
+      rawUsage: {
+        prompt_tokens: 34, completion_tokens: 8, prompt_cache_hit_tokens: 11,
+        prompt_tokens_details: { cached_tokens: 22 }, prompt_cache_write_tokens: 5,
+        cache_read_input_tokens: 0, credit: 1.25,
+      },
+      usage: { inputTokens: 88, outputTokens: 77, inputTokensDetails: [{ cached_tokens: 33 }] },
+    },
+  };
+}
+
 export function codex(type: string, payload: object, offset = 0) {
   return { timestamp: new Date(Date.parse(ts) + offset).toISOString(), type, payload };
 }

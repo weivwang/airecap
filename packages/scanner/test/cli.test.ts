@@ -2,14 +2,14 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { text } from 'node:stream/consumers';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import type { UsageReport } from '../src/schema.ts';
 import { parseReport } from '../src/validate.ts';
 import { localSite, bridge, preload } from './fixtures/server.ts';
-import { active, claude, conversation, fixture, project, record, secret, session } from './fixtures/logs.ts';
+import { active, buddy, claude, conversation, fixture, project, record, secret, session } from './fixtures/logs.ts';
 
 const bin = fileURLToPath(new URL('./fixtures/ccusage/fake.mjs', import.meta.url));
 
@@ -69,7 +69,96 @@ test('CLI combines default homes and --dir without disclosing log contents or pa
     longestSession: { date: '2024-06-02', minutes: 0 },
   });
   assert.equal(report.skipped, 1);
-  assert.equal(stderr, 'Claude Code  3 files, 4 responses\nCodex  2 files, 2 responses\nUsage  1 tools, 1 days\n');
+  assert.equal(stderr, 'Claude Code  3 files, 4 responses\nCodex  2 files, 2 responses\n' +
+    // CodeBuddy and WorkBuddy are not installed in this fixture, so they have no line.
+    'Usage  1 tools, 1 days\n');
+});
+
+test('CLI merges local Buddy homes into a valid report and counts both tools in rhythm', async t => {
+  const { home, write } = fixture(t);
+  const day = Date.parse('2024-06-04T11:00:00Z');
+  write('.codebuddy/' + conversation, [
+    { type: 'ai-title', title: secret }, buddy('one', day), buddy('two', day + 60_000),
+  ]);
+  const work = buddy('one', day);
+  write('.workbuddy-ai/' + conversation, [
+    { ...work, providerData: { ...work.providerData, model: 'invalid ' + secret } },
+  ]);
+  const args = ['--year', '2024'];
+  const result = await run(home, [...args, '--json']);
+  assert.equal(result.status, 0);
+  const report = JSON.parse(result.stdout) as UsageReport;
+  assert.deepEqual(parseReport(report), { ok: true, report });
+  assert.deepEqual(report.rows.slice(1), [
+    { date: '2024-06-04', tool: 'codebuddy', model: 'default-model', input: 36, output: 16,
+      cacheRead: 22, cacheWrite: 10, cost: 0 },
+    { date: '2024-06-04', tool: 'workbuddy', model: 'unknown', input: 18, output: 8,
+      cacheRead: 11, cacheWrite: 5, cost: 0 },
+  ]);
+  assert.deepEqual(report.sessions, [
+    { tool: 'codebuddy', sessions: 1 }, { tool: 'kimi', sessions: 1 }, { tool: 'workbuddy', sessions: 1 },
+  ]);
+  assert.deepEqual(report.unpricedModels, ['default-model', 'k3', 'unknown']);
+  assert.equal(report.rhythm?.heat[1]![4], 3);
+  assert.equal(report.rhythm?.peakParallel?.sessions, 2);
+  assert.equal(report.rhythm?.lateNights, 1);
+  assert.equal(report.skipped, 0);
+  assert.match(result.stderr, /CodeBuddy  1 files, 2 responses\nWorkBuddy  1 files, 1 responses\nUsage  3 tools, 2 days/);
+  const preview = await run(home, args);
+  assert.equal(preview.status, 0);
+  assert.match(preview.stderr, /daily usage for 3 tools over 2 days, plus when you were active/);
+});
+
+test('CLI routes projects by format and sends only the Claude root to ccusage', async t => {
+  const { home, write } = fixture(t);
+  write('ordinary/' + conversation, [claude('a')]);
+  write('custom/' + conversation, [{ type: 'ai-title', title: secret }, buddy('b')]);
+  write('WorkBuddy/' + conversation, [buddy('b')]);
+  const dirs = ['ordinary', 'custom', 'WorkBuddy'].flatMap(name => ['--dir', join(home, name)]);
+  const result = await run(home, ['--json', '--year', '2024', ...dirs], {
+    EXPECT_ROOTS: join(home, 'ordinary'), FAKE_MODE: 'empty',
+  });
+  assert.equal(result.status, 0);
+  const report = JSON.parse(result.stdout) as UsageReport;
+  assert.equal(parseReport(report).ok, true);
+  assert.deepEqual(report.rows.map(row => row.tool), ['codebuddy', 'workbuddy']);
+  assert.equal(report.rhythm?.heat.flat().reduce((sum, n) => sum + n), 3);
+  for (const name of ['Claude Code', 'CodeBuddy', 'WorkBuddy']) {
+    assert.ok(result.stderr.includes(name + '  1 files, 1 responses'));
+  }
+});
+
+test('CLI keeps Buddy response timing when ccusage supplies its usage and sessions', async t => {
+  const { home, write } = fixture(t);
+  const root = join(home, 'cfg');
+  write('cfg/' + conversation, [buddy('one'), { ...buddy('two'), sessionId: 'second' }]);
+  const result = await run(home, ['--json', '--year', '2024'], {
+    CODEBUDDY_CONFIG_DIR: root, FAKE_MODE: 'codebuddy',
+  });
+  assert.equal(result.status, 0);
+  const report = JSON.parse(result.stdout) as UsageReport;
+  assert.equal(parseReport(report).ok, true);
+  assert.deepEqual(report.rows, [{
+    date: '2024-06-02', tool: 'codebuddy', model: 'priced', input: 42, output: 3,
+    cacheRead: 0, cacheWrite: 1, cost: 1.5,
+  }]);
+  assert.deepEqual(report.sessions, [{ tool: 'codebuddy', sessions: 1 }]);
+  assert.deepEqual(report.unpricedModels, []);
+  assert.equal(report.rhythm?.heat[6]![22], 2);
+  assert.equal(report.rhythm?.peakParallel?.sessions, 2);
+});
+
+test('a symlink to the configured WorkBuddy home cannot count as a separate CodeBuddy scan', async t => {
+  const { home, write } = fixture(t);
+  write('storage/' + conversation, [buddy('one')]);
+  symlinkSync(join(home, 'storage'), join(home, '.workbuddy-ai'), 'dir');
+  const result = await run(home, ['--json', '--year', '2024', '--dir', join(home, 'storage')], {
+    FAKE_MODE: 'empty', EXPECT_ROOTS: '',
+  });
+  assert.equal(result.status, 0);
+  const report = JSON.parse(result.stdout) as UsageReport;
+  assert.deepEqual(report.sessions, [{ tool: 'workbuddy', sessions: 1 }]);
+  assert.equal(report.rhythm?.heat.flat().reduce((sum, count) => sum + count), 1);
 });
 
 test('ccusage failures emit one safe error without writing a partial report', async t => {
