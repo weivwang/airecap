@@ -1,5 +1,4 @@
 import { cleanName, listingOf } from '@/lib/board';
-import { planFrom } from '@/lib/plan';
 import { readJson } from '@/lib/request';
 import { listReport, loadReport, unlistReport } from '@/lib/store';
 
@@ -13,10 +12,9 @@ export async function PUT(request: Request, { params }: Context): Promise<Respon
   const body = await readJson(request);
   const name = cleanName(body?.name);
   if (!name) return Response.json({ error: 'name' }, { status: 400 });
-  const plan = planFrom(typeof body?.plan === 'number' ? String(body.plan) : undefined) ?? 0;
   const report = await loadReport(id);
   if (!report) return notFound();
-  return (await listReport(id, body?.key, listingOf(report, name, plan))) ? new Response(null, { status: 204 }) : notFound();
+  return (await listReport(id, body?.key, listingOf(report, name))) ? new Response(null, { status: 204 }) : notFound();
 }
 
 /** The uploader takes their report off the board; the report itself stays. */

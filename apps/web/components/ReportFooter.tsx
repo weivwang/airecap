@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { MAX_NAME } from '@/lib/board';
-import { claim, forget, mine, rememberPlan, type Mine } from '@/lib/mine';
+import { claim, forget, mine, type Mine } from '@/lib/mine';
 
 /** How long a button keeps saying that something failed. */
 const FEEDBACK_MS = 1800;
@@ -13,7 +13,6 @@ const CONFIRM_MS = 3000;
 
 export interface Standing {
   name: string;
-  plan: number;
   rank: number;
   by: string;
 }
@@ -32,7 +31,7 @@ async function send(method: 'PUT' | 'DELETE', path: string, body: object): Promi
  * board or delete it; someone with a receipt of their own can compare; anyone else is shown how
  * to get one.
  */
-export function ReportFooter({ id, plan, standing }: { id: string; plan: number; standing: Standing | null }) {
+export function ReportFooter({ id, standing }: { id: string; standing: Standing | null }) {
   const router = useRouter();
   const [viewer, setViewer] = useState<{ key: string | null; mine: Mine | null } | null>(null);
   const [name, setName] = useState('');
@@ -42,13 +41,6 @@ export function ReportFooter({ id, plan, standing }: { id: string; plan: number;
   useEffect(() => setViewer({ key: claim(id), mine: mine() }), [id]);
   const key = viewer?.key ?? null;
 
-  useEffect(() => {
-    if (!key) return;
-    rememberPlan(id, plan);
-    // The board shows the persona this receipt shows, so a new plan is written through.
-    if (standing && standing.plan !== plan) void send('PUT', `/api/reports/${id}/board`, { key, name: standing.name, plan });
-  }, [key, id, plan, standing]);
-
   // Until the browser's own state is read, show nothing rather than the wrong thing.
   if (!viewer) return <div className="after" />;
 
@@ -57,7 +49,7 @@ export function ReportFooter({ id, plan, standing }: { id: string; plan: number;
     return (
       <div className="after">
         {my && my.id !== id ? (
-          <Link className="cta" href={`/pk/${my.id}/${id}?q=${plan}${my.plan === null ? '' : `&p=${my.plan}`}`}>和 TA PK</Link>
+          <Link className="cta" href={`/pk/${my.id}/${id}`}>和 TA PK</Link>
         ) : (
           <Link className="mine" href="/">打一张我的小票</Link>
         )}
@@ -88,7 +80,7 @@ export function ReportFooter({ id, plan, standing }: { id: string; plan: number;
           onSubmit={async (e) => {
             e.preventDefault();
             if (!name.trim()) return;
-            if (await send('PUT', `/api/reports/${id}/board`, { key, name, plan })) router.refresh();
+            if (await send('PUT', `/api/reports/${id}/board`, { key, name })) router.refresh();
             else fail();
           }}
         >

@@ -13,12 +13,12 @@ import { listReport, saveReport } from '../lib/store.ts';
 
 if (process.env.DATABASE_URL) throw new Error('seed-board only writes to the local file database');
 
-const PEOPLE: { name: string; scale: number; plan: number; keep: string[]; parallel: number; lateNights: number }[] = [
-  { name: '示例·阿哲', scale: 6.5, plan: 200, keep: ['claude', 'codex'], parallel: 14, lateNights: 61 },
-  { name: '示例·Momo', scale: 2.1, plan: 100, keep: ['claude'], parallel: 3, lateNights: 9 },
-  { name: '示例·老王', scale: 0.9, plan: 20, keep: ['codex', 'kimi'], parallel: 2, lateNights: 88 },
-  { name: '示例·小鹿', scale: 0.25, plan: 20, keep: ['kimi'], parallel: 1, lateNights: 2 },
-  { name: '示例·Kai', scale: 3.4, plan: 0, keep: ['claude', 'codex', 'kimi'], parallel: 8, lateNights: 30 },
+const PEOPLE: { name: string; scale: number; keep: string[]; parallel: number; lateNights: number }[] = [
+  { name: '示例·阿哲', scale: 6.5, keep: ['claude', 'codex'], parallel: 14, lateNights: 61 },
+  { name: '示例·Momo', scale: 2.1, keep: ['claude'], parallel: 3, lateNights: 9 },
+  { name: '示例·老王', scale: 0.9, keep: ['codex', 'kimi'], parallel: 2, lateNights: 88 },
+  { name: '示例·小鹿', scale: 0.25, keep: ['kimi'], parallel: 1, lateNights: 2 },
+  { name: '示例·Kai', scale: 3.4, keep: ['claude', 'codex', 'kimi'], parallel: 8, lateNights: 30 },
 ];
 
 for (const person of PEOPLE) {
@@ -44,6 +44,6 @@ for (const person of PEOPLE) {
     },
   };
   const { id, key } = await saveReport(report, metricsOf(derive(report)));
-  await listReport(id, key, listingOf(report, person.name, person.plan));
+  await listReport(id, key, listingOf(report, person.name));
   console.log(`${person.name}  /r/${id}`);
 }

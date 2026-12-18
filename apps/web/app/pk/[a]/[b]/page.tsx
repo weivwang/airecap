@@ -6,32 +6,24 @@ import { Pk, type PkSide } from '@/components/Pk';
 import { OG_SIZE } from '@/lib/og-size';
 import { siteOrigin } from '@/lib/origin';
 import { compare } from '@/lib/pk';
-import { planFrom } from '@/lib/plan';
 import { makeQr } from '@/lib/qr';
 import { SITE_NAME } from '@/lib/site';
 import { loadReport, standing } from '@/lib/store';
-import { buildView } from '@/lib/view';
 
-type Props = {
-  params: Promise<{ a: string; b: string }>;
-  /** `p` and `q` are the two sides' monthly subscriptions, as their own links carried them. */
-  searchParams: Promise<{ p?: string | string[]; q?: string | string[] }>;
-};
+type Props = { params: Promise<{ a: string; b: string }> };
 
-async function side(id: string, linked: string | string[] | undefined): Promise<{ insights: Insights; side: PkSide } | null> {
+async function side(id: string): Promise<{ insights: Insights; side: PkSide } | null> {
   const report = await loadReport(id);
   if (!report) return null;
   const insights = derive(report);
-  const view = buildView(insights);
   const listed = await standing(id);
-  const plan = planFrom(linked) ?? listed?.plan ?? view.defaultPlan;
-  return { insights, side: { title: persona(insights, plan * view.months || null).title, name: listed?.name ?? null } };
+  return { insights, side: { title: persona(insights).title, name: listed?.name ?? null } };
 }
 
-async function load({ params, searchParams }: Props) {
-  const [{ a, b }, { p, q }] = [await params, await searchParams];
+async function load({ params }: Props) {
+  const { a, b } = await params;
   if (a === b) return null;
-  const [left, right] = await Promise.all([side(a, p), side(b, q)]);
+  const [left, right] = await Promise.all([side(a), side(b)]);
   return left && right ? { left, right, ids: [a, b] as [string, string] } : null;
 }
 
@@ -41,10 +33,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const { score } = compare(pk.left.insights, pk.right.insights);
   const title = `${pk.left.side.name ?? pk.left.side.title} ${score[0]} : ${score[1]} ${pk.right.side.name ?? pk.right.side.title}`;
   const heading = `${title} · ${SITE_NAME}`;
-  const { p, q } = await props.searchParams;
-  const query = new URLSearchParams();
-  for (const [name, value] of [['p', p], ['q', q]] as const) if (typeof value === 'string') query.set(name, value);
-  const image = { url: `${await siteOrigin()}/pk/${pk.ids[0]}/${pk.ids[1]}/og?${query}`, ...OG_SIZE };
+  const image = { url: `${await siteOrigin()}/pk/${pk.ids[0]}/${pk.ids[1]}/og`, ...OG_SIZE };
   return {
     title: heading,
     openGraph: { title: heading, images: [image] },

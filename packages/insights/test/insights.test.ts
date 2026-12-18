@@ -62,7 +62,6 @@ test('derive: shares by cost, gaps filled, longest streak, busiest day', () => {
   assert.deepEqual(insights.streak, { days: 3, from: '2026-03-01', to: '2026-03-03' });
   assert.deepEqual(insights.busiestDay, { date: '2026-03-05', cost: 30 });
   assert.equal(insights.activeDays, 4);
-  assert.equal(insights.activeMonths, 1);
   assert.equal(insights.cacheReadShare, 0.8);
   assert.equal(insights.rhythm, null);
 });
@@ -82,24 +81,19 @@ test('derive: rhythm adds peak hour, night share and weekend share', () => {
   assert.equal(r?.weekendShare, 0.25);
 });
 
-test('persona: the strongest fit wins and what was paid can change it', () => {
+test('persona: the strongest fit wins', () => {
   const oneTool = derive(report([row('2026-03-01', 'claude', 1000)], quiet()));
-  assert.equal(persona(oneTool, null).title, '纯爱战士');
-  // 1000x back outranks loyalty, and the line quotes both sums.
-  const cheap = persona(oneTool, 1);
-  assert.equal(cheap.title, '羊毛战神');
-  assert.match(cheap.line, /\$1\.00.*\$1,000/);
-  assert.deepEqual(cheap.alsoFits, ['纯爱战士']);
+  assert.equal(persona(oneTool).title, '纯爱战士');
 
   const crew = derive(
     report([row('2026-03-01', 'claude', 60), row('2026-03-01', 'codex', 40)], quiet({ peakParallel: { sessions: 9, date: '2026-03-01' } })),
   );
-  assert.equal(persona(crew, null).title, '甩手掌柜');
+  assert.equal(persona(crew).title, '甩手掌柜');
 });
 
 test('persona: when nothing stands out, the fallback goes by how much was used', () => {
   const light = derive(report([row('2026-03-01', 'claude', 90), row('2026-03-01', 'codex', 10)]));
-  assert.equal(persona(light, null).id, 'handmade');
+  assert.equal(persona(light).id, 'handmade');
 
   // The same shape of year at three hundred million tokens is not someone who codes by hand.
   const heavy = derive(
@@ -108,7 +102,7 @@ test('persona: when nothing stands out, the fallback goes by how much was used',
       { ...row('2026-03-01', 'codex', 10), cacheRead: 3e7 },
     ]),
   );
-  const steady = persona(heavy, null);
+  const steady = persona(heavy);
   assert.equal(steady.id, 'steady');
   assert.match(steady.line, /1 天烧掉 3 亿 token/);
 });

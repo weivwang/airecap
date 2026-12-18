@@ -40,7 +40,7 @@ export default async function BoardPage({ searchParams }: { searchParams: Promis
         <ol>
           {rows.map((r, i) => (
             <li key={r.id}>
-              <Link href={`/r/${r.id}?p=${r.plan}`}>
+              <Link href={`/r/${r.id}`}>
                 <span className="rank">{i + 1}</span>
                 <span className="who">
                   <b>{r.name}</b>

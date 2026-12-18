@@ -38,14 +38,12 @@ export function metricsOf(insights: Insights): Metrics {
 }
 
 /** What a board row shows beside the name, worked out exactly as the receipt does. */
-export function listingOf(report: UsageReport, name: string, plan: number): Listing {
+export function listingOf(report: UsageReport, name: string): Listing {
   const insights = derive(report);
-  const months = Math.max(1, insights.activeMonths);
   const top = insights.tools[0];
   return {
     name,
-    plan,
-    persona: persona(insights, plan * months || null).title,
+    persona: persona(insights).title,
     tool: top ? toolName(top.tool) : '',
   };
 }

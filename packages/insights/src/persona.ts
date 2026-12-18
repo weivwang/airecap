@@ -1,5 +1,5 @@
 import type { Insights } from './derive.ts';
-import { pct, toolName, usd, zhBig } from './format.ts';
+import { pct, toolName, zhBig } from './format.ts';
 
 /**
  * The offline persona: picked by rules, written from templates. The hosted report replaces the
@@ -16,8 +16,6 @@ export interface Persona {
 
 interface Facts {
   insights: Insights;
-  /** What the person actually paid over the year in USD, when they said. */
-  paid: number | null;
 }
 
 interface Kind {
@@ -31,14 +29,6 @@ interface Kind {
 const clamp = (n: number) => Math.max(0, Math.min(1, n));
 
 const KINDS: Kind[] = [
-  {
-    id: 'wool',
-    title: '羊毛战神',
-    // 10x back is where it starts to count; 100x is the ceiling.
-    fit: ({ insights, paid }) => (paid ? clamp(Math.log10(insights.totalCost / paid) / 2) : 0),
-    line: ({ insights, paid }) =>
-      `花 ${usd(paid ?? 0)} 用出 ${usd(insights.totalCost)}，厂商看了想连夜改价。`,
-  },
   {
     id: 'foreman',
     title: '甩手掌柜',
@@ -119,8 +109,8 @@ const FALLBACKS: Kind[] = [
 /** A kind has to fit at least this well to be the persona or to be listed beside it. */
 const MIN_FIT = 0.5;
 
-export function persona(insights: Insights, paid: number | null): Persona {
-  const facts: Facts = { insights, paid };
+export function persona(insights: Insights): Persona {
+  const facts: Facts = { insights };
   const ranked = KINDS.map((kind) => ({ kind, fit: kind.fit(facts) }))
     .filter((k) => k.fit >= MIN_FIT)
     .sort((a, b) => b.fit - a.fit);

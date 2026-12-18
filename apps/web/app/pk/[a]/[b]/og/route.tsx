@@ -2,24 +2,19 @@ import { derive } from '@insights/derive';
 import { persona } from '@insights/persona';
 import { pkImage } from '@/lib/og';
 import { compare } from '@/lib/pk';
-import { planFrom } from '@/lib/plan';
-import { loadReport, standing } from '@/lib/store';
-import { buildView } from '@/lib/view';
+import { loadReport } from '@/lib/store';
 
-async function side(id: string, linked: string | null) {
+async function side(id: string) {
   const report = await loadReport(id);
   if (!report) return null;
   const insights = derive(report);
-  const view = buildView(insights);
-  const plan = planFrom(linked ?? undefined) ?? (await standing(id))?.plan ?? view.defaultPlan;
-  return { insights, title: persona(insights, plan * view.months || null).title };
+  return { insights, title: persona(insights).title };
 }
 
 /** The link preview of a comparison: both persona stamps and the score. */
-export async function GET(request: Request, { params }: { params: Promise<{ a: string; b: string }> }): Promise<Response> {
+export async function GET(_request: Request, { params }: { params: Promise<{ a: string; b: string }> }): Promise<Response> {
   const { a, b } = await params;
-  const query = new URL(request.url).searchParams;
-  const [left, right] = await Promise.all([side(a, query.get('p')), side(b, query.get('q'))]);
+  const [left, right] = await Promise.all([side(a), side(b)]);
   if (!left || !right || a === b) return new Response(null, { status: 404 });
   return pkImage({ year: left.insights.year, a: left.title, b: right.title, score: compare(left.insights, right.insights).score });
 }

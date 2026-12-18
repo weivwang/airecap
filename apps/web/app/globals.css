@@ -32,7 +32,6 @@ a { color: inherit; text-decoration: none; }
 .side { flex: 1; min-width: 0; max-width: 480px; }
 .side .hero { font-size: clamp(56px, 7.4vw, 104px); margin-top: 14px; }
 .side .sub { font-size: 16px; margin-top: 16px; }
-.side .paid { margin-top: 36px; }
 .side .actions { justify-content: flex-start; margin-top: 40px; }
 .side .after { align-items: flex-start; }
 .side .start { margin-top: 40px; max-width: min(30em, 100%); }
@@ -48,7 +47,6 @@ a { color: inherit; text-decoration: none; }
 .hero small { font-size: .26em; font-weight: 600; letter-spacing: 0; color: var(--text-2); margin-left: .35em; }
 .sub { font-size: 18px; color: var(--text-2); margin-top: 22px; }
 
-.paid { display: flex; align-items: center; flex-wrap: wrap; gap: 14px 18px; margin-top: 44px; }
 .seg { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); }
 .seg button {
   font: 600 15px var(--sans); color: var(--text-2); background: none; border: 0; cursor: pointer;
@@ -115,7 +113,6 @@ a { color: inherit; text-decoration: none; }
 .row { display: flex; justify-content: space-between; gap: 10px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .row span:nth-child(2) { margin-left: auto; color: var(--ink-2); width: 3.2em; text-align: right; }
 .row span:last-child { min-width: 5.6em; text-align: right; }
-.row.total { font-weight: 700; }
 .row.big { font: 700 22px/1.5 var(--mono); }
 .bars { display: flex; align-items: flex-end; gap: 1px; height: 34px; margin: 4px 0 2px; }
 .bars span { flex: 1; background: var(--ink); min-height: 1px; }
@@ -214,12 +211,10 @@ a { color: inherit; text-decoration: none; }
 @media (max-width: 900px) {
   .top { flex-direction: column; gap: 36px; padding: 28px 20px 56px; }
   .side { max-width: none; width: 100%; display: flex; flex-direction: column; align-items: center; text-align: center; }
-  .side .paid { justify-content: center; }
   .side .actions { justify-content: center; }
   .side .after, .side .start { align-items: center; }
   /* The receipt above already says these; on a phone go straight to what you can do. */
   .side > .label, .side .hero, .side .sub { display: none; }
-  .side .paid { margin-top: 0; }
   .details { padding: 8px 20px 96px; gap: 64px; }
   .details .tiles { grid-template-columns: 1fr 1fr; }
   .side .command.ai { flex-direction: column; align-items: stretch; }

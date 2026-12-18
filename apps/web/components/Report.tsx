@@ -1,14 +1,12 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef } from 'react';
 import type { Insights } from '@insights/derive';
 import { persona as pickPersona } from '@insights/persona';
-import { PLANS } from '@/lib/plan';
 import { usd, type ReportView } from '@/lib/view';
 import { GetStarted, type Start } from './GetStarted';
 import { DailyChart } from './DailyChart';
 import { Heat } from './Heat';
-import { PlanPicker } from './PlanPicker';
 import { Receipt, type Qr } from './Receipt';
 import { ReportFooter, type Standing } from './ReportFooter';
 import { ShareActions } from './ShareActions';
@@ -36,7 +34,6 @@ export function Report({
   insights,
   qr,
   start,
-  initialPlan,
   id,
   standing = null,
 }: {
@@ -45,8 +42,6 @@ export function Report({
   qr: Qr;
   /** How a visitor gets a receipt of their own. */
   start: Start;
-  /** The subscription the link carries, when it carries one. */
-  initialPlan: number | null;
   /** The stored report's id. Without one the numbers are made up: nothing to share, so the page ends with how to get your own. */
   id?: string;
   /** Where the report stands on the board, when its owner listed it. */
@@ -54,18 +49,8 @@ export function Report({
 }) {
   const sample = id === undefined;
   const priced = view.unit === 'usd';
-  const [plan, setPlan] = useState(initialPlan ?? view.defaultPlan);
   const card = useRef<HTMLDivElement>(null);
-  const paid = plan * view.months;
-  const persona = useMemo(() => pickPersona(insights, paid || null), [insights, paid]);
-
-  // The link carries the choice, so whoever opens it sees the same receipt.
-  useEffect(() => {
-    if (sample) return;
-    const url = new URL(window.location.href);
-    url.searchParams.set('p', String(plan));
-    window.history.replaceState(null, '', url);
-  }, [plan, sample]);
+  const persona = useMemo(() => pickPersona(insights), [insights]);
 
   const r = view.rhythm;
 
@@ -75,25 +60,19 @@ export function Report({
     <main className="sheet">
       {/* The receipt and what to do with it come first; everything else is detail below. */}
       <section className="top">
-        <Receipt ref={card} view={view} plan={plan} persona={persona} qr={qr} sample={sample} />
+        <Receipt ref={card} view={view} persona={persona} qr={qr} sample={sample} />
         <div className="side">
           <p className="label">{view.year} · {sample ? '示例' : priced ? '按 API 标价折算' : '全年用量'}</p>
           <p className="hero">
             {priced ? usd(view.cost) : <>{view.tokens.value}<small>{view.tokens.unit} token</small></>}
           </p>
           <p className="sub">{priced && `${tokens} token · `}{view.sessions} 次对话 · 活跃 {view.activeDays} 天</p>
-          {priced && (
-            <div className="paid">
-              <span className="label">每月实付</span>
-              <PlanPicker plans={PLANS} plan={plan} onChange={setPlan} />
-            </div>
-          )}
           {id === undefined ? (
             <GetStarted start={start} />
           ) : (
             <>
               <ShareActions card={card} name={`xiaopiao-${view.year}`} />
-              <ReportFooter id={id} plan={plan} standing={standing} />
+              <ReportFooter id={id} standing={standing} />
             </>
           )}
         </div>

@@ -42,10 +42,6 @@ export interface ReportView {
   cost: number;
   /** What tool amounts, daily points and bars are measured in. */
   unit: Unit;
-  /** Months a subscription was paid for. */
-  months: number;
-  /** The subscription that would roughly match this much use; the reader can change it. */
-  defaultPlan: number;
   tools: ToolView[];
   daily: { dates: string[]; series: number[][] };
   streak: number;
@@ -66,9 +62,6 @@ export type Unit = 'usd' | 'tokens';
 const sum = (ns: number[]) => ns.reduce((a, b) => a + b, 0);
 
 export function buildView(insights: Insights): ReportView {
-  const months = Math.max(1, insights.activeMonths);
-  const monthlyAtList = insights.totalCost / months;
-
   const indexed = insights.tools.map((t, index) => ({ ...t, index }));
   const named = indexed.filter((t) => TOOL_COLORS[t.tool] && t.share >= MIN_SHARE).slice(0, MAX_SERIES);
   const rest = indexed.filter((t) => !named.includes(t));
@@ -91,8 +84,6 @@ export function buildView(insights: Insights): ReportView {
     activeDays: insights.activeDays,
     cost: insights.totalCost,
     unit: insights.priced ? 'usd' : 'tokens',
-    months,
-    defaultPlan: monthlyAtList > 2000 ? 200 : monthlyAtList > 300 ? 100 : 20,
     tools: groups.map((g) => {
       const ratio = sum(g.members.map((m) => m.share));
       const amount = sum(g.members.map((m) => (insights.priced ? m.cost : m.tokens)));

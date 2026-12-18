@@ -3,7 +3,6 @@ import { test } from 'node:test';
 import { derive } from '../../../packages/insights/src/derive.ts';
 import type { UsageReport, UsageRow } from '../../../packages/scanner/src/schema.ts';
 import { demoReport } from '../lib/demo.ts';
-import { planFrom } from '../lib/plan.ts';
 import { buildView, usd } from '../lib/view.ts';
 
 const row = (date: string, tool: string, cost: number): UsageRow => ({
@@ -40,23 +39,10 @@ test('buildView: thin and unknown tools fold into 其他, and the series still a
   assert.equal(view.rhythm, null);
 });
 
-test('buildView: the suggested plan follows the monthly list-price value', () => {
-  const plan = (cost: number) => buildView(derive(report([row('2026-03-01', 'codex', cost)]))).defaultPlan;
-  assert.equal(plan(50), 20);
-  assert.equal(plan(900), 100);
-  assert.equal(plan(5000), 200);
-});
-
 test('buildView: a long year is bucketed into at most 72 bars that keep the total', () => {
   const view = buildView(derive(demoReport()));
   assert.ok(view.bars.length <= 72 && view.bars.length > 30);
   assert.ok(Math.abs(view.bars.reduce((a, b) => a + b, 0) - view.cost) < 1e-6);
-});
-
-test('planFrom: only a plain non-negative amount in range is a plan', () => {
-  assert.equal(planFrom('200'), 200);
-  assert.equal(planFrom('0'), 0);
-  for (const bad of [undefined, '', '-5', '1.5', '2e3', '1000000', ' 20', ['20']]) assert.equal(planFrom(bad), null);
 });
 
 test('usd', () => {

@@ -30,7 +30,6 @@ const ADDED_COLUMNS: Record<string, string> = {
   name: 'TEXT',
   persona: 'TEXT',
   tool: 'TEXT',
-  plan: 'INTEGER',
 };
 
 let ready: Promise<Client> | undefined;
@@ -117,8 +116,6 @@ export interface Listing {
   /** Persona title and main tool, as their receipt shows them. */
   persona: string;
   tool: string;
-  /** Monthly subscription the persona was worked out with. */
-  plan: number;
 }
 
 /** Each returns false when the key does not own the report (or there is no such report). */
@@ -126,8 +123,8 @@ export async function listReport(id: string, key: unknown, listing: Listing): Pr
   const client = await db();
   if (!(await owns(client, id, key))) return false;
   await client.execute({
-    sql: 'UPDATE reports SET name = ?, persona = ?, tool = ?, plan = ? WHERE id = ?',
-    args: [listing.name, listing.persona, listing.tool, listing.plan, id],
+    sql: 'UPDATE reports SET name = ?, persona = ?, tool = ? WHERE id = ?',
+    args: [listing.name, listing.persona, listing.tool, id],
   });
   return true;
 }
@@ -135,7 +132,7 @@ export async function listReport(id: string, key: unknown, listing: Listing): Pr
 export async function unlistReport(id: string, key: unknown): Promise<boolean> {
   const client = await db();
   if (!(await owns(client, id, key))) return false;
-  await client.execute({ sql: 'UPDATE reports SET name = NULL, persona = NULL, tool = NULL, plan = NULL WHERE id = ?', args: [id] });
+  await client.execute({ sql: 'UPDATE reports SET name = NULL, persona = NULL, tool = NULL WHERE id = ?', args: [id] });
   return true;
 }
 
@@ -162,7 +159,7 @@ export async function board(metric: BoardMetric): Promise<BoardRow[]> {
   // `metric` is one of four literal column names, checked here because it is spliced into SQL.
   if (!BOARD_METRICS.includes(metric)) throw new Error('unknown board metric');
   const result = await (await db()).execute({
-    sql: `SELECT id, name, persona, tool, plan, cost, tokens, streak, parallel FROM reports
+    sql: `SELECT id, name, persona, tool, cost, tokens, streak, parallel FROM reports
           WHERE name IS NOT NULL AND ${metric} > 0 ORDER BY ${metric} DESC, created_at ASC LIMIT ?`,
     args: [BOARD_SIZE],
   });
@@ -171,7 +168,6 @@ export async function board(metric: BoardMetric): Promise<BoardRow[]> {
     name: String(r.name),
     persona: String(r.persona ?? ''),
     tool: String(r.tool ?? ''),
-    plan: num(r.plan),
     cost: num(r.cost),
     tokens: num(r.tokens),
     streak: num(r.streak),
@@ -180,18 +176,18 @@ export async function board(metric: BoardMetric): Promise<BoardRow[]> {
 }
 
 /**
- * A listed report's name, stored plan and place; null when it is not listed. The place is by
+ * A listed report's name and place; null when it is not listed. The place is by
  * list-price value, or by tokens for a report whose tools have no list price.
  */
-export async function standing(id: string): Promise<{ name: string; plan: number; rank: number; by: BoardMetric } | null> {
+export async function standing(id: string): Promise<{ name: string; rank: number; by: BoardMetric } | null> {
   if (!isReportId(id)) return null;
   const client = await db();
-  const row = (await client.execute({ sql: 'SELECT name, plan, cost, tokens FROM reports WHERE id = ?', args: [id] })).rows[0];
+  const row = (await client.execute({ sql: 'SELECT name, cost, tokens FROM reports WHERE id = ?', args: [id] })).rows[0];
   if (!row || typeof row.name !== 'string') return null;
   const by: BoardMetric = num(row.cost) > 0 ? 'cost' : 'tokens';
   const ahead = await client.execute({
     sql: `SELECT COUNT(*) AS n FROM reports WHERE name IS NOT NULL AND ${by} > ?`,
     args: [num(row[by])],
   });
-  return { name: row.name, plan: num(row.plan), rank: num(ahead.rows[0]?.n) + 1, by };
+  return { name: row.name, rank: num(ahead.rows[0]?.n) + 1, by };
 }

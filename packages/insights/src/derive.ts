@@ -36,8 +36,6 @@ export interface Insights {
   /** One point per calendar day from the first active day to the last, gaps filled with zero. */
   daily: DayPoint[];
   activeDays: number;
-  /** Calendar months with any usage; what a monthly subscription was paid for. */
-  activeMonths: number;
   busiestDay: { date: string; cost: number } | null;
   /** Longest run of consecutive active days. */
   streak: { days: number; from: string; to: string } | null;
@@ -164,7 +162,6 @@ export function derive(report: UsageReport): Insights {
     cacheReadShare: totalTokens ? cacheRead / totalTokens : 0,
     daily,
     activeDays: dates.length,
-    activeMonths: new Set(dates.map((d) => d.slice(0, 7))).size,
     busiestDay,
     streak,
     rhythm: deriveRhythm(report.rhythm),

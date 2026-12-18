@@ -41,8 +41,8 @@ test('metricsOf and listingOf read what the receipt shows', () => {
   const demo = demoReport();
   const insights = derive(demo);
   assert.deepEqual(metricsOf(insights), { cost: insights.totalCost, tokens: insights.totalTokens, streak: insights.streak!.days, parallel: 6 });
-  const listing = listingOf(demo, '小明', 100);
-  assert.deepEqual({ name: listing.name, plan: listing.plan, tool: listing.tool }, { name: '小明', plan: 100, tool: 'Claude Code' });
+  const listing = listingOf(demo, '小明');
+  assert.deepEqual({ name: listing.name, tool: listing.tool }, { name: '小明', tool: 'Claude Code' });
   assert.ok(listing.persona.length > 0);
 });
 

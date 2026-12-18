@@ -59,24 +59,21 @@ export function Row({ label, share, value, className }: { label: string; share?:
   );
 }
 
-/** The one thing people save and post. `plan` is the monthly subscription in USD, 0 = someone else pays. */
+/** The one thing people save and post. */
 export function Receipt({
   view,
-  plan,
   persona,
   qr,
   sample,
   ref,
 }: {
   view: ReportView;
-  plan: number;
   persona: Persona;
   qr: Qr;
   /** Marks made-up numbers as such, on the card itself. */
   sample?: boolean;
   ref?: Ref<HTMLDivElement>;
 }) {
-  const paid = plan * view.months;
   const maxBar = Math.max(1, ...view.bars);
   const r = view.rhythm;
   return (
@@ -90,21 +87,8 @@ export function Receipt({
             <Row key={t.name} label={t.name} share={t.share} value={amount(t.amount, view.unit)} />
           ))}
           <hr />
-          {/* Tools without a list price have no dollar value to set a subscription against. */}
-          {view.unit === 'usd' && (
-            <>
-              <Row className="total" label="API 标价" value={usd(view.cost)} />
-              {plan ? (
-                <>
-                  <Row label={`订阅 ${view.months} 个月`} value={usd(paid)} />
-                  <Row className="big" label="值回" value={`${Math.round(view.cost / paid).toLocaleString('en-US')} 倍`} />
-                </>
-              ) : (
-                <Row label="订阅" value="公司买单" />
-              )}
-              <hr />
-            </>
-          )}
+          {/* Tools without a list price have no dollar value; their receipt totals in tokens. */}
+          {view.unit === 'usd' && <Row className="big" label="API 标价" value={usd(view.cost)} />}
           <Row label="Token" value={`${view.tokens.value} ${view.tokens.unit}`} />
           {view.streak > 0 && <Row label="最长连续" value={`${view.streak} 天`} />}
           {r && r.lateNights > 0 && <Row label="凌晨开工" value={`${r.lateNights} 夜`} />}

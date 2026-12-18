@@ -7,7 +7,6 @@ import { reportProps } from '@/lib/report-page';
 
 export default async function HomePage() {
   const { insights, view, qr, start } = await reportProps(demoReport());
-  const plan = view.defaultPlan;
   return (
     <main className="home">
       <div className="pitch">
@@ -17,7 +16,7 @@ export default async function HomePage() {
         <Link className="mine" href="/board">排行榜</Link>
       </div>
       <Link href="/demo" aria-label="看示例报告">
-        <Receipt view={view} plan={plan} persona={persona(insights, plan * view.months)} qr={qr} sample />
+        <Receipt view={view} persona={persona(insights)} qr={qr} sample />
       </Link>
     </main>
   );

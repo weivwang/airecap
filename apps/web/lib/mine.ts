@@ -30,7 +30,7 @@ export function claim(id: string): string | null {
   const fresh = new URLSearchParams(window.location.hash.slice(1)).get('k');
   if (fresh) {
     write(KEYS, { ...(read<Record<string, string>>(KEYS) ?? {}), [id]: fresh });
-    write(MINE, { id, plan: read<Mine>(MINE)?.plan ?? null });
+    write(MINE, { id });
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
   }
   return read<Record<string, string>>(KEYS)?.[id] ?? null;
@@ -38,18 +38,12 @@ export function claim(id: string): string | null {
 
 export interface Mine {
   id: string;
-  /** The subscription picked on that report, to carry into a comparison. */
-  plan: number | null;
 }
 
 /** The report this browser uploaded most recently. */
 export function mine(): Mine | null {
   const value = read<Mine>(MINE);
   return value && typeof value.id === 'string' ? value : null;
-}
-
-export function rememberPlan(id: string, plan: number) {
-  if (mine()?.id === id) write(MINE, { id, plan });
 }
 
 /** Called after the owner deletes report `id`. */
