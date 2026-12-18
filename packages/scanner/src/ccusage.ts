@@ -99,7 +99,7 @@ export async function runCcusage(opts: Options): Promise<unknown> {
   let code = 1;
   try {
     const child = spawn(process.execPath, [
-      env.AI_WRAPPED_CCUSAGE_BIN || ccusageBin(),
+      env.XIAOPIAO_CCUSAGE_BIN || ccusageBin(),
       'daily', '--json', '--by-agent', '--sections', 'daily,session',
       '--since', from.replaceAll('-', ''), '--until', to.replaceAll('-', ''), '--timezone', timezone,
     ], { env, stdio: ['ignore', 'pipe', 'ignore'] });

@@ -13,11 +13,11 @@ const staging = path.join(web, '.cli-pack');
 
 const npm = (...args) => execFileSync('npm', args, { cwd: root, stdio: ['ignore', 'ignore', 'inherit'] });
 
-npm('run', 'build', '-w', 'ai-xiaopiao');
+npm('run', 'build', '-w', 'xiaopiao');
 rmSync(staging, { recursive: true, force: true });
 mkdirSync(staging, { recursive: true });
 mkdirSync(out, { recursive: true });
-npm('pack', '-w', 'ai-xiaopiao', '--pack-destination', staging);
+npm('pack', '-w', 'xiaopiao', '--pack-destination', staging);
 const [tarball] = readdirSync(staging).filter((name) => name.endsWith('.tgz'));
 if (!tarball) throw new Error('npm pack produced no tarball');
 renameSync(path.join(staging, tarball), path.join(out, 'cli.tgz'));

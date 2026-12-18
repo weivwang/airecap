@@ -56,9 +56,9 @@ export function openInBrowser(url: string, platform: NodeJS.Platform = process.p
     const indirect = platform === 'win32' && /[&|<>^%!"()\s]/.test(url);
     const args = platform === 'win32' ? ['/c', 'start', '', url] : [url];
     const child = indirect
-      ? spawnImpl('cmd', ['/d', '/v:off', '/c', 'start', '""', '"%AI_WRAPPED_OPEN_URL%"'], {
+      ? spawnImpl('cmd', ['/d', '/v:off', '/c', 'start', '""', '"%XIAOPIAO_OPEN_URL%"'], {
         detached: true, stdio: 'ignore', windowsVerbatimArguments: true,
-        env: { ...process.env, AI_WRAPPED_OPEN_URL: new URL(url).href },
+        env: { ...process.env, XIAOPIAO_OPEN_URL: new URL(url).href },
       })
       : spawnImpl(command, args, { detached: true, stdio: 'ignore' });
     child.on('error', () => {});

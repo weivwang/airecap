@@ -18,7 +18,7 @@ async function run(home: string, args: string[] = [], env: NodeJS.ProcessEnv = {
     stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
     env: {
       HOME: home, USERPROFILE: home, TZ: 'America/Los_Angeles', PATH: process.env.PATH,
-      AI_WRAPPED_CCUSAGE_BIN: bin, ...env,
+      XIAOPIAO_CCUSAGE_BIN: bin, ...env,
     },
   });
   bridge(child);
@@ -226,7 +226,7 @@ test('CLI posts the same data as --json and prints only the report URL', async t
   assert.ok(existsSync(out));
   assert.equal(requests.length, 0);
 
-  const uploaded = await run(home, args, { AI_WRAPPED_SITE: 'file:///unused' });
+  const uploaded = await run(home, args, { XIAOPIAO_SITE: 'file:///unused' });
   assert.equal(uploaded.status, 0);
   assert.equal(uploaded.stdout, url + '\n');
   assert.match(uploaded.stderr, /daily usage for 1 tool over 1 day, plus when you were active\./);
@@ -247,7 +247,7 @@ test('non-interactive scans require --yes and localize the manifest in locale pr
     [{ LANG: 'zh_CN', LC_MESSAGES: 'en_US' }, false],
     [{ LANG: 'en', LC_MESSAGES: 'en', LC_ALL: 'zh_TW' }, true],
   ] as const) {
-    const result = await run(home, ['--year', '2024', '--no-open'], { AI_WRAPPED_SITE: site, ...locales });
+    const result = await run(home, ['--year', '2024', '--no-open'], { XIAOPIAO_SITE: site, ...locales });
     assert.equal(result.status, 0);
     assert.equal(result.stdout, '');
     assert.match(result.stderr, zh ? /：1 天、1 个工具的每日用量。/ : /for 1 tool over 1 day\./);
@@ -263,7 +263,7 @@ test('upload failure is localized and never includes the response body', async t
   reply.status = 503;
   reply.body = secret;
   for (const LANG of ['en_US', 'zh_CN']) {
-    const result = await run(home, ['--yes', '--no-open', '--year', '2024'], { AI_WRAPPED_SITE: site, LANG });
+    const result = await run(home, ['--yes', '--no-open', '--year', '2024'], { XIAOPIAO_SITE: site, LANG });
     assert.equal(result.status, 1);
     assert.equal(result.stdout, '');
     assert.match(result.stderr.trim().split('\n').at(-1)!, LANG === 'en_US'

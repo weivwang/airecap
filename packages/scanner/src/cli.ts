@@ -106,7 +106,7 @@ async function confirmUpload(prompt: string) {
 /** `tools` and `days` count what the person used: the scanned range itself is mostly empty days. */
 async function share(report: UsageReport, options: ReturnType<typeof flags>, tools: number, days: number) {
   const text = messages(process.env);
-  const site = options.site ?? process.env.AI_WRAPPED_SITE ?? DEFAULT_SITE;
+  const site = options.site ?? process.env.XIAOPIAO_SITE ?? DEFAULT_SITE;
   if (!httpUrl(site)) throw new CliError(text.invalidSite);
   const manifest = text.manifest({ days, tools, rhythm: report.rhythm !== null });
   process.stderr.write(manifest + '\n');

@@ -1,5 +1,5 @@
 {
-  "name": "ai-wrapped-monorepo",
+  "name": "xiaopiao-monorepo",
   "private": true,
   "workspaces": [
     "packages/*",

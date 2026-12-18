@@ -91,7 +91,7 @@ const bin = fileURLToPath(new URL('./fixtures/ccusage/fake.mjs', import.meta.url
 function options(mode: string) {
   return {
     from: '2024-01-03', to: '2024-12-31', timezone: 'Asia/Shanghai',
-    env: { AI_WRAPPED_CCUSAGE_BIN: bin, FAKE_MODE: mode, DO_NOT_TRACK: '0', CLAUDE_CONFIG_DIR: 'original' },
+    env: { XIAOPIAO_CCUSAGE_BIN: bin, FAKE_MODE: mode, DO_NOT_TRACK: '0', CLAUDE_CONFIG_DIR: 'original' },
     claudeRoots: ['first root', 'second'],
   };
 }

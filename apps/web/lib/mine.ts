@@ -3,8 +3,8 @@
  * which report is the latest. Kept in localStorage only; the server keeps a hash of the key.
  */
 
-const KEYS = 'ai-wrapped:keys';
-const MINE = 'ai-wrapped:mine';
+const KEYS = 'xiaopiao:keys';
+const MINE = 'xiaopiao:mine';
 
 function read<T>(name: string): T | null {
   try {

@@ -1,7 +1,7 @@
 /**
  * Fills the LOCAL database with made-up people so the board and PK pages can be looked at:
  *
- *     npm run seed -w @ai-wrapped/web
+ *     npm run seed -w @xiaopiao/web
  *
  * Refuses to run against a configured database: made-up numbers never go on a real board.
  */

@@ -69,7 +69,7 @@ export function Pk({
             </div>
           </div>
         </div>
-        <ShareActions card={card} name={`ai-pk-${year}`} />
+        <ShareActions card={card} name={`xiaopiao-pk-${year}`} />
         {me !== null && me < 0 && <div className="after"><Link className="mine" href="/">打一张我的小票</Link></div>}
       </section>
     </main>
