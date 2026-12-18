@@ -1,58 +1,107 @@
 /**
- * The contract between the local scanner and everything downstream (the site, the share card,
- * the leaderboard). The scanner turns each tool's local logs into `UsageEvent`s; one aggregator
- * turns events into a `UsageReport`. Only the report ever leaves the machine.
+ * The contract between the local scan and everything downstream (the site, the share card, the
+ * leaderboard). Only a `UsageReport` ever leaves the machine.
  *
- * Privacy rule the types enforce: a report holds numbers, dates, tool ids and model ids. No
- * prompt or reply text, no file path, no project or repository name, no session id.
+ * Privacy rule, enforced by these types and re-checked by the server against the same allowlist:
+ * a report holds numbers, dates, tool ids and model ids. No prompt or reply text, no file path,
+ * no project or repository name, no session id. Nothing about a single conversation is stored
+ * anywhere; a conversation contributes only to counts.
  *
- * Money is deliberately absent. Cost is computed downstream from `rows` and one price table, so
- * a price correction never needs a rescan.
+ * Two sources fill a report, each owning different facts so they never disagree:
+ * - ccusage (run locally, telemetry off) owns tokens, cost and session counts for every tool it
+ *   knows. Its figures are the ones other usage boards show, so ours match.
+ * - our own readers own timing: when responses happened. ccusage reports per day and per
+ *   session, never per response, so rhythm cannot be derived from it.
  */
 
 export const SCHEMA_VERSION = 1;
 
-/** A tool whose local logs a reader understands. Adding a tool = one reader + one id here. */
-export type ToolId = 'claude-code' | 'codex' | 'opencode' | 'cursor' | 'gemini-cli' | 'antigravity';
+/** A tool id as ccusage names it: `claude`, `codex`, `opencode`, `kimi`, ... An open set. */
+export type ToolId = string;
 
-/** Priority processing ("fast mode") is billed at a different rate, so it is part of a row's key. */
-export type Tier = 'standard' | 'fast';
+/** Usage of one model on one local calendar day in one tool. */
+export interface UsageRow {
+  /** Local calendar date, `YYYY-MM-DD`, in `UsageReport.timezone`. */
+  date: string;
+  tool: ToolId;
+  /** Model id as the tool logged it. */
+  model: string;
+  input: number;
+  output: number;
+  cacheRead: number;
+  cacheWrite: number;
+  /** What this usage costs at list API prices, in USD; 0 for a model in `unpricedModels`. */
+  cost: number;
+}
+
+export interface ToolSessions {
+  tool: ToolId;
+  /** Conversations in the window. */
+  sessions: number;
+}
+
+/** When the work happened. Built from response timestamps of the tools a timing reader covers. */
+export interface Rhythm {
+  /**
+   * Responses per local weekday and hour: `heat[weekday][hour]`, weekday 0 = Monday,
+   * 7 arrays of 24 integers.
+   */
+  heat: number[][];
+  /**
+   * Time with at least one response in flight, estimated as the number of distinct 5-minute
+   * slots that contain a response, times 5.
+   */
+  activeMinutes: number;
+  /** The longest single conversation, first response to last, with gaps over 30 minutes cut out. */
+  longestSession: { minutes: number; date: string } | null;
+  /**
+   * The most conversations with a response inside the same 5-minute slot (sub-agents excluded):
+   * how many agents were running at once at the busiest moment.
+   */
+  peakParallel: { sessions: number; date: string } | null;
+  /** Sub-agent runs spawned over the window. */
+  subagentRuns: number;
+  /** Local calendar dates with at least one response between 00:00 and 04:59. */
+  lateNights: number;
+}
+
+export interface UsageReport {
+  schema: typeof SCHEMA_VERSION;
+  /** ISO-8601 instant the scan finished. */
+  generatedAt: string;
+  /** IANA zone of the machine, e.g. `Asia/Shanghai`. Every date and hour is in this zone. */
+  timezone: string;
+  /** First and last local date the scan covered (the requested window, not the data's extent). */
+  range: { from: string; to: string };
+  /** Sorted by date, then tool, then model. */
+  rows: UsageRow[];
+  /** One entry per tool with at least one conversation, sorted by tool. */
+  sessions: ToolSessions[];
+  /** Models ccusage has no list price for; their rows carry cost 0. Sorted. */
+  unpricedModels: string[];
+  /** Null when no timing reader found any response in the window. */
+  rhythm: Rhythm | null;
+  /** Lines or files the timing readers could not read, so an incomplete report says so. */
+  skipped: number;
+}
 
 /**
- * One model response, normalized across vendors. Token fields never overlap:
- * `input` excludes everything counted in `cacheRead` / `cacheWrite*`, whatever the vendor's own
- * convention is (OpenAI reports cached tokens inside input; a reader subtracts them).
+ * One model response as a timing reader sees it. Carries no tokens: ccusage owns those.
+ * The two keys exist only to count, stay in memory, and are never written to a report.
  */
-export interface UsageEvent {
+export interface TimingEvent {
   /** Epoch milliseconds of the response. */
   ts: number;
   tool: ToolId;
-  /** Model id exactly as logged, e.g. `claude-opus-5-5`, `gpt-6.3-astra`. */
-  model: string;
-  tier: Tier;
-  /**
-   * Opaque key grouping events of one conversation. Used only for session statistics and never
-   * written to the report.
-   */
+  /** Opaque key grouping the events of one conversation. */
   sessionKey: string;
-  /** True when the response was produced by a sub-agent the main conversation spawned. */
+  /** True when a sub-agent the conversation spawned produced the response. */
   subagent: boolean;
-  /**
-   * Opaque key of the sub-agent run this event belongs to (one per spawned sub-agent), or null.
-   * Used only to count runs.
-   */
+  /** Opaque key of the sub-agent run (one per spawned sub-agent), or null. */
   subagentKey: string | null;
-  input: number;
-  cacheRead: number;
-  /** Cache writes billed at the short-lived rate (Anthropic 5-minute). Other vendors: all writes. */
-  cacheWrite: number;
-  /** Cache writes billed at the long-lived rate (Anthropic 1-hour). 0 for other vendors. */
-  cacheWrite1h: number;
-  /** Output tokens including reasoning tokens. */
-  output: number;
 }
 
-/** A reader finds one tool's logs under the given roots and yields its events. */
+/** A timing reader finds one tool's logs under the given roots and yields its responses. */
 export interface Reader {
   tool: ToolId;
   /**
@@ -61,12 +110,12 @@ export interface Reader {
    */
   defaultRoots(env: NodeJS.ProcessEnv, homeDir: string): string[];
   /**
-   * Yields every usage event found under `roots`, each response exactly once even when the logs
-   * repeat it. `since`/`until` are epoch-ms bounds (inclusive / exclusive); a reader may skip a
-   * file it can prove lies wholly outside them. Unreadable or malformed input is counted in
-   * `stats.skipped`, never thrown.
+   * Yields every response found under `roots`, each exactly once even when the logs repeat it.
+   * `since`/`until` are epoch-ms bounds (inclusive / exclusive); a reader may skip a file it can
+   * prove lies wholly outside them. Unreadable or malformed input is counted in `stats.skipped`,
+   * never thrown.
    */
-  read(roots: string[], opts: ReadOptions): AsyncIterable<UsageEvent>;
+  read(roots: string[], opts: ReadOptions): AsyncIterable<TimingEvent>;
 }
 
 export interface ReadOptions {
@@ -80,66 +129,5 @@ export interface ReadOptions {
 export interface ReadStats {
   files: number;
   /** Lines or records that could not be read. */
-  skipped: number;
-}
-
-/** Usage of one model on one local calendar day in one tool at one tier. */
-export interface UsageRow {
-  /** Local calendar date, `YYYY-MM-DD`, in `UsageReport.timezone`. */
-  date: string;
-  tool: ToolId;
-  model: string;
-  tier: Tier;
-  requests: number;
-  input: number;
-  cacheRead: number;
-  cacheWrite: number;
-  cacheWrite1h: number;
-  output: number;
-}
-
-export interface ToolSummary {
-  tool: ToolId;
-  sessions: number;
-  requests: number;
-}
-
-export interface UsageReport {
-  schema: typeof SCHEMA_VERSION;
-  /** ISO-8601 instant the scan finished. */
-  generatedAt: string;
-  /** IANA zone of the machine, e.g. `Asia/Shanghai`. Every date and hour below is in this zone. */
-  timezone: string;
-  /** First and last local date the scan covered (the requested window, not the data's extent). */
-  range: { from: string; to: string };
-  /** Sorted by date, then tool, model, tier. */
-  rows: UsageRow[];
-  /** One entry per tool that produced at least one event. */
-  tools: ToolSummary[];
-  /**
-   * Responses per local weekday and hour: `heat[weekday][hour]`, weekday 0 = Monday,
-   * 7 arrays of 24 integers.
-   */
-  heat: number[][];
-  /**
-   * Time spent with at least one response in flight, estimated as the number of distinct
-   * 5-minute slots that contain a response, times 5.
-   */
-  activeMinutes: number;
-  /** The longest single conversation, first response to last, with gaps over 30 minutes cut out. */
-  longestSession: { minutes: number; date: string } | null;
-  /**
-   * The most conversations with a response inside the same 5-minute slot (sub-agents excluded):
-   * how many agents were running at once at the busiest moment.
-   */
-  peakParallel: { sessions: number; date: string } | null;
-  /** Sub-agent runs spawned over the window. */
-  subagentRuns: number;
-  /**
-   * The latest night: among responses between 00:00 and 05:59 local, the one with the latest
-   * clock time. `time` is `HH:MM`.
-   */
-  latestNight: { time: string; date: string } | null;
-  /** What the scan could not read, so an incomplete report says so. */
   skipped: number;
 }

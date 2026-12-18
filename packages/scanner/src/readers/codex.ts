@@ -1,38 +1,25 @@
 import { basename, join } from 'node:path';
 import {
-  distinctRoots, lines, modelId, object, scanFiles, timestamp, tokens, type Candidate, type JsonObject,
+  distinctRoots, lines, object, scanFiles, timestamp, type Candidate,
 } from '../lines.js';
-import type { Reader, ReadStats, Tier, UsageEvent } from '../schema.js';
+import type { Reader, ReadStats, TimingEvent } from '../schema.js';
 
 const markers = [
   'token_usage_record', 'token_count', 'turn_context', 'session_meta', 'thread_settings_applied',
 ].map(type => Buffer.from(JSON.stringify(type)));
 
-function counters(value: unknown) {
-  const usage = object(value);
-  if (!usage) throw new Error();
-  return {
-    input: tokens(usage.input_tokens),
-    cacheRead: tokens(usage.cached_input_tokens),
-    cacheWrite: tokens(usage.cache_write_input_tokens),
-    output: tokens(usage.output_tokens),
-    reasoning: tokens(usage.reasoning_output_tokens),
-    total: tokens(usage.total_tokens),
-  };
-}
-
-type Counters = ReturnType<typeof counters>;
-const fields = Object.keys(counters({})) as (keyof Counters)[];
-
-function difference(total: Counters, previous: Counters, info: JsonObject): Counters | undefined {
-  const delta = { ...total };
-  let changed = false;
-  for (const field of fields) {
-    delta[field] -= previous[field];
-    if (delta[field] < 0) return counters(info.last_token_usage);
-    if (delta[field]) changed = true;
+// If total_tokens is absent, compare the cumulative fields independent of
+// property order. Only the previous comparison key survives between lines.
+function totalKey(value: unknown): string {
+  const total = object(value);
+  if (!total) throw new Error();
+  const fields = 'total_tokens' in total ? ['total_tokens'] : Object.keys(total).filter(k => k.endsWith('_tokens'));
+  if (!fields.length) throw new Error();
+  for (const key of fields) {
+    const count = total[key];
+    if (typeof count !== 'number' || !Number.isFinite(count) || count < 0) throw new Error();
   }
-  return changed ? delta : undefined;
+  return JSON.stringify(total, fields.filter(key => total[key] !== 0).sort());
 }
 
 function filenameId(path: string) {
@@ -44,18 +31,13 @@ function filenameId(path: string) {
 async function* readFile(path: string, stats: ReadStats): AsyncGenerator<Candidate> {
   let sessionKey = filenameId(path);
   let subagent = false;
-  let model = 'unknown';
-  let tier: Tier = 'standard';
-  let previous = counters({});
-  let fallback: UsageEvent[] | undefined = [];
+  let previous = '{}';
+  let fallback: TimingEvent[] | undefined = [];
 
-  function response(time: unknown, name: unknown, usage: Counters): UsageEvent {
-    const { cacheRead, cacheWrite, output } = usage;
+  function response(time: unknown): TimingEvent {
     return {
-      ts: timestamp(time), tool: 'codex', model: modelId(name, sessionKey), tier, sessionKey,
+      ts: timestamp(time), tool: 'codex', sessionKey,
       subagent, subagentKey: subagent ? sessionKey : null,
-      input: Math.max(0, usage.input - cacheRead - cacheWrite),
-      cacheRead, cacheWrite, cacheWrite1h: 0, output,
     };
   }
 
@@ -71,23 +53,16 @@ async function* readFile(path: string, stats: ReadStats): AsyncGenerator<Candida
         if (typeof payload.id === 'string' && payload.id) sessionKey = payload.id;
         const source = object(payload.source);
         subagent = !!source && 'subagent' in source;
-      } else if (line.type === 'turn_context') {
-        if (typeof payload.model === 'string' && payload.model) model = payload.model;
       } else if (line.type === 'token_usage_record') {
         const id = typeof payload.response_id === 'string' && payload.response_id ? payload.response_id : undefined;
-        yield { id, event: response(line.timestamp, payload.model, counters(payload.usage)) };
-      } else if (line.type === 'event_msg' && payload.type === 'thread_settings_applied') {
-        const settings = object(payload.thread_settings);
-        if (typeof settings?.model === 'string' && settings.model) model = settings.model;
-        tier = settings?.service_tier === 'priority' ? 'fast' : 'standard';
+        yield { id, event: response(line.timestamp) };
       } else if (fallback && line.type === 'event_msg' && payload.type === 'token_count') {
         const info = object(payload.info);
         if (!info) continue;
-        const total = counters(info.total_token_usage);
-        const before = previous;
+        const total = totalKey(info.total_token_usage);
+        if (total === previous) continue;
         previous = total;
-        const delta = difference(total, before, info);
-        if (delta) fallback.push(response(line.timestamp, model, delta));
+        fallback.push(response(line.timestamp));
       }
     } catch {
       stats.skipped++;

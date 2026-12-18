@@ -1,8 +1,8 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import type { TestContext } from 'node:test';
-import type { Reader, UsageEvent } from '../../src/schema.js';
+import type { Reader, TimingEvent } from '../../src/schema.js';
 
 export const project = 'private-project-sentinel';
 export const secret = 'private-prompt-sentinel';
@@ -14,7 +14,7 @@ export const active = 'sessions/2024/06/03/' + rollout;
 export const archived = 'archived_sessions/' + rollout;
 
 export function fixture(t: TestContext) {
-  const home = mkdtempSync(join(tmpdir(), 'scanner-'));
+  const home = mkdtempSync(fileURLToPath(new URL('./scanner-', import.meta.url)));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   function write(name: string, contents: (object | string)[] | Buffer) {
     const path = join(home, name);
@@ -26,52 +26,31 @@ export function fixture(t: TestContext) {
   return { home, write };
 }
 
-export function claude(id: string | undefined, output = 2, model = 'claude-test') {
+export function claude(id: string | undefined, offset = 0, model = 'claude-test') {
   return {
-    type: 'assistant', timestamp: ts, sessionId: session, requestId: 'req-' + id,
-    message: {
-      id, model, content: secret,
-      usage: {
-        input_tokens: 3, cache_read_input_tokens: 4, cache_creation_input_tokens: 11,
-        output_tokens: output, speed: 'fast',
-      },
-    },
+    type: 'assistant', timestamp: new Date(Date.parse(ts) + offset).toISOString(),
+    sessionId: session, requestId: 'req-' + id,
+    message: { id, model, content: secret, usage: { cache_read_input_tokens: 4 } },
   };
 }
 
-export function codex(type: string, payload: object, timestamp = ts) {
-  return { timestamp, type, payload };
+export function codex(type: string, payload: object, offset = 0) {
+  return { timestamp: new Date(Date.parse(ts) + offset).toISOString(), type, payload };
 }
 
-export function record(id: string, model = 'gpt-test') {
-  return codex('token_usage_record', {
-    response_id: id, model, session_id: session,
-    usage: {
-      input_tokens: 40, cached_input_tokens: 15, cache_write_input_tokens: 5,
-      output_tokens: 10, reasoning_output_tokens: 7, total_tokens: 50,
-    },
-  });
+export function record(id: string, offset = 0) {
+  return codex('token_usage_record', { response_id: id, session_id: session }, offset);
 }
 
-export function settings(tier: string) {
+export function count(total: number, offset = 0) {
   return codex('event_msg', {
-    type: 'thread_settings_applied', thread_settings: { model: 'from-settings', service_tier: tier },
-  });
-}
-
-export function count(input: number, cached: number, output: number, last?: object) {
-  return codex('event_msg', {
-    type: 'token_count',
-    info: {
-      total_token_usage: { input_tokens: input, cached_input_tokens: cached, output_tokens: output },
-      last_token_usage: last,
-    },
-  });
+    type: 'token_count', info: { total_token_usage: { total_tokens: total } },
+  }, offset);
 }
 
 export async function read(reader: Reader, roots: string[], since = 0, until = Infinity) {
   const stats = { files: 0, skipped: 0 };
-  const events: UsageEvent[] = [];
+  const events: TimingEvent[] = [];
   const progress: number[][] = [];
   for await (const event of reader.read(roots, {
     since, until, stats, onProgress: (done, total) => progress.push([done, total]),

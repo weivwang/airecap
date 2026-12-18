@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 import { Readable, type Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import * as zlib from 'node:zlib';
-import type { ReadOptions, ReadStats, UsageEvent } from './schema.js';
+import type { ReadOptions, ReadStats, TimingEvent } from './schema.js';
 
 const chunkSize = 1024 * 1024;
 const concurrency = 8;
@@ -35,25 +35,10 @@ export function object(value: unknown): JsonObject | undefined {
   if (value && typeof value === 'object' && !Array.isArray(value)) return value as JsonObject;
 }
 
-export function tokens(value: unknown): number {
-  if (value === undefined) return 0;
-  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) throw new Error();
-  return value;
-}
-
 export function timestamp(value: unknown): number {
   const ts = typeof value === 'string' ? Date.parse(value) : NaN;
   if (!Number.isFinite(ts)) throw new Error();
   return ts;
-}
-
-// The only free-form log field allowed into a report is a model identifier.
-// Reject obvious misplaced text, local paths and the session's own key.
-export function modelId(value: unknown, sessionKey: string): string {
-  if (value == null || value === '') return 'unknown';
-  if (typeof value !== 'string' || value === sessionKey ||
-      /[\s\\\x00-\x1f]|^(?:[~/]|\.\.?\/|[a-z]:\/)/i.test(value)) throw new Error();
-  return value;
 }
 
 function parse(line: Buffer, stats: ReadStats): JsonObject | undefined {
@@ -167,7 +152,7 @@ export async function* lines(path: string, markers: Buffer[], stats: ReadStats) 
 }
 
 export interface Candidate {
-  event: UsageEvent;
+  event: TimingEvent;
   id?: string;
 }
 
@@ -199,7 +184,7 @@ async function discover(dir: string, source: Source, paths: string[], stats: Rea
 export async function* scanFiles(
   roots: string[], sources: Source[], opts: ReadOptions,
   readFile: (path: string) => AsyncIterable<Candidate>,
-): AsyncGenerator<UsageEvent> {
+): AsyncGenerator<TimingEvent> {
   const paths: string[] = [];
   for (const root of distinctRoots(roots)) {
     for (const source of sources) {

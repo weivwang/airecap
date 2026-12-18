@@ -1,44 +1,27 @@
 import { readdirSync, statSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import {
-  distinctRoots, lines, modelId, object, scanFiles, timestamp, tokens, type Candidate, type JsonObject,
+  distinctRoots, lines, object, scanFiles, timestamp, type Candidate, type JsonObject,
 } from '../lines.js';
 import type { Reader, ReadStats } from '../schema.js';
 
 const markers = [Buffer.from('"cache_read_input_tokens"')];
 
-function response(line: JsonObject, agentPath: string | null): Candidate | undefined {
-  const message = object(line.message);
-  const usage = object(message?.usage);
-  if (!message || !usage || message.model === '<synthetic>') return;
-
-  const creation = object(usage.cache_creation);
-  const input = tokens(usage.input_tokens);
-  const cacheRead = tokens(usage.cache_read_input_tokens);
-  const cacheWrite = creation
-    ? tokens(creation.ephemeral_5m_input_tokens)
-    : tokens(usage.cache_creation_input_tokens);
-  const cacheWrite1h = tokens(creation?.ephemeral_1h_input_tokens);
-  const output = tokens(usage.output_tokens);
-  if (!(input || cacheRead || cacheWrite || cacheWrite1h || output)) return;
-
+function response(line: JsonObject, messageId: string | undefined, agentPath: string | null): Candidate {
   if (typeof line.sessionId !== 'string' || !line.sessionId) throw new Error();
   const sidechain = line.isSidechain === true;
   const agentId = sidechain && typeof line.agentId === 'string' ? line.agentId : null;
-  const id = typeof message.id === 'string' && message.id &&
+  const id = messageId &&
     typeof line.requestId === 'string' && line.requestId
-    ? JSON.stringify([message.id, line.requestId]) : undefined;
+    ? JSON.stringify([messageId, line.requestId]) : undefined;
   return {
     id,
     event: {
       ts: timestamp(line.timestamp),
-      tool: 'claude-code',
-      model: modelId(message.model, line.sessionId),
-      tier: usage.speed === 'fast' ? 'fast' : 'standard',
+      tool: 'claude',
       sessionKey: line.sessionId,
       subagent: agentPath !== null || sidechain,
       subagentKey: agentPath ?? agentId,
-      input, cacheRead, cacheWrite, cacheWrite1h, output,
     },
   };
 }
@@ -50,13 +33,14 @@ async function* readFile(path: string, stats: ReadStats) {
   for await (const line of lines(path, markers, stats)) {
     if (line.type !== 'assistant') continue;
     const message = object(line.message);
-    if (!object(message?.usage)) continue;
-    const id = typeof message?.id === 'string' ? message.id : undefined;
+    if (!message || !object(message.usage)) continue;
+    const id = typeof message.id === 'string' ? message.id : undefined;
     if (pending && (!id || id !== previousId)) yield pending;
     previousId = id;
     pending = undefined;
+    if (message.model === '<synthetic>') continue;
     try {
-      pending = response(line, agentPath);
+      pending = response(line, id, agentPath);
     } catch {
       stats.skipped++;
     }
@@ -65,7 +49,7 @@ async function* readFile(path: string, stats: ReadStats) {
 }
 
 export const claudeReader: Reader = {
-  tool: 'claude-code',
+  tool: 'claude',
   defaultRoots(env, home) {
     const roots = [
       ...(env.CLAUDE_CONFIG_DIR ?? '').split(',').map(path => path.trim()),

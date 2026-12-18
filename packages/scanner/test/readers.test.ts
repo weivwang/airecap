@@ -7,7 +7,7 @@ import { claudeReader } from '../src/readers/claude.js';
 import { codexReader } from '../src/readers/codex.js';
 import {
   active, archived, claude, codex, conversation, count, fixture, project, read,
-  record, secret, session, settings, ts,
+  record, secret, session, ts,
 } from './fixtures/logs.js';
 
 const zstd = zlib as typeof zlib & {
@@ -28,35 +28,27 @@ test('default homes include overrides, conventional paths and real, distinct Cla
   assert.equal(claudeReader.defaultRoots({ CLAUDE_CONFIG_DIR: dir('alias') }, home).length, 3);
 });
 
-test('Claude collapses content blocks, splits cache writes, and honors first file across roots', async t => {
+test('Claude uses the last block timestamp and honors the first file across roots', async t => {
   const { home, write } = fixture(t);
-  const last = claude('same', 23);
-  const zero = claude('empty');
   const large = JSON.stringify({ type: 'user', content: 'x'.repeat(4 * 1024 * 1024 + 71) });
   write(conversation, [
-    claude('same', 1),
-    { ...last, message: { ...last.message, usage: { ...last.message.usage,
-      cache_creation: { ephemeral_5m_input_tokens: 4, ephemeral_1h_input_tokens: 7 },
-    } } },
-    large, claude('next'), claude('fake', 3, '<synthetic>'),
-    { ...zero, message: { ...zero.message, usage: { cache_read_input_tokens: 0 } } },
+    claude('same', 1), claude('same', 23), large, claude('next'), claude('fake', 3, '<synthetic>'),
+    { ...claude('missing'), cache_read_input_tokens: 1, message: { model: 'test' } },
     { ...claude('user'), type: 'user' },
   ]);
   write(conversation + '.meta.json', [claude('ignored')]);
   write('projects/z/copy.jsonl', [claude('same', 80)]);
-  write('extra/' + conversation, [claude('same', 90), { ...claude('same', 12), requestId: 'different' }]);
+  write('extra/' + conversation, [
+    claude('same', 90), claude('next'), { ...claude('same', 12), requestId: 'different' },
+  ]);
   symlinkSync(join(home, 'extra'), join(home, 'alias'));
   const { events, stats, progress } = await read(claudeReader, [home, join(home, 'extra'), join(home, 'alias')]);
   assert.deepEqual(stats, { files: 3, skipped: 0 });
   assert.deepEqual(progress, [[1, 3], [2, 3], [3, 3]]);
-  assert.deepEqual(events.map(e => e.output), [23, 2, 12]);
+  assert.deepEqual(events.map(e => e.ts - Date.parse(ts)), [23, 0, 12]);
   assert.deepEqual(events[0], {
-    tool: 'claude-code', ts: Date.parse(ts), sessionKey: session, model: 'claude-test',
-    subagent: false, subagentKey: null, tier: 'fast',
-    input: 3, cacheRead: 4, cacheWrite: 4, cacheWrite1h: 7, output: 23,
+    tool: 'claude', ts: Date.parse(ts) + 23, sessionKey: session, subagent: false, subagentKey: null,
   });
-  assert.equal(events[1]!.cacheWrite, 11);
-  assert.equal(events[1]!.cacheWrite1h, 0);
 });
 
 test('Claude handles sidechains, nested agent paths, and missing ids', async t => {
@@ -86,7 +78,7 @@ test('a late marker recovers a discarded prefix, including on an unterminated la
   ]);
   const { events, stats } = await read(claudeReader, [home]);
   assert.equal(stats.skipped, 0);
-  assert.deepEqual(events.map(e => e.output), [1, 2, 3]);
+  assert.deepEqual(events.map(e => e.ts - Date.parse(ts)), [1, 2, 3]);
 });
 
 test('split markers, CRLF, bad matching lines, final partial line and mtime bounds', async t => {
@@ -112,41 +104,42 @@ test('Codex prefers records over estimates even when a later record is a duplica
   const { home, write } = fixture(t);
   write(active, [
     codex('session_meta', { id: 'child', source: { subagent: {} } }),
-    count(90, 20, 1), settings('priority'), record('r1'), settings('default'), record('r2'),
-    count(130, 30, 10),
+    count(90), record('r1'), record('r2', 1), count(130),
   ]);
-  write(archived, [count(50, 0, 2), record('r1', 'duplicate')]);
+  write(archived, [count(50), record('r1', 99)]);
   write('other/' + active, [record('r2'), record('r3')]);
   const { events, stats } = await read(codexReader, [home, join(home, 'other')]);
   assert.deepEqual(stats, { files: 3, skipped: 0 });
   assert.equal(events.length, 3);
   assert.deepEqual(events[0], {
-    ts: Date.parse(ts), tool: 'codex', model: 'gpt-test', sessionKey: 'child',
-    subagent: true, subagentKey: 'child', tier: 'fast',
-    input: 20, cacheRead: 15, cacheWrite: 5, cacheWrite1h: 0, output: 10,
+    ts: Date.parse(ts), tool: 'codex', sessionKey: 'child', subagent: true, subagentKey: 'child',
   });
-  assert.equal(events[1]!.tier, 'standard');
+  assert.equal(events[1]!.ts, Date.parse(ts) + 1);
   assert.equal(events[2]!.sessionKey, session);
   assert.equal(events[2]!.subagentKey, null);
 });
 
-test('Codex differences raw counters before normalization, skips repeats, and detects partial resets', async t => {
+test('Codex fallback emits changed totals and resets, ignoring repeats and null info', async t => {
   const { home, write } = fixture(t);
   write(archived, [
     codex('event_msg', { type: 'token_count', info: null }),
-    count(12, 4, 1), count(12, 4, 1), settings('priority'), count(20, 7, 4),
-    codex('turn_context', { model: 'after-context' }),
-    count(25, 5, 10, { input_tokens: 7, cached_input_tokens: 3, cache_write_input_tokens: 1, output_tokens: 2 }),
-    count(27, 9, 11),
+    count(0), count(12, 1), count(12, 2), count(20, 3), count(2, 4), count(2, 5),
   ]);
   const { events, stats } = await read(codexReader, [home]);
   assert.equal(stats.skipped, 0);
-  assert.deepEqual(events.map(e => [e.model, e.tier, e.input, e.cacheRead, e.cacheWrite, e.output]), [
-    ['unknown', 'standard', 8, 4, 0, 1],
-    ['from-settings', 'fast', 5, 3, 0, 3],
-    ['after-context', 'fast', 3, 3, 1, 2],
-    ['after-context', 'fast', 0, 4, 0, 1],
+  assert.deepEqual(events.map(e => e.ts - Date.parse(ts)), [1, 3, 4]);
+});
+
+test('Codex compares cumulative fields when total_tokens is absent', async t => {
+  const { home, write } = fixture(t);
+  const totals = (fields: object) =>
+    codex('event_msg', { type: 'token_count', info: { total_token_usage: fields } });
+  write(active, [
+    totals({ input_tokens: 1, output_tokens: 4 }),
+    totals({ output_tokens: 4, input_tokens: 1 }),
+    totals({ output_tokens: 5, input_tokens: 1 }),
   ]);
+  assert.equal((await read(codexReader, [home])).events.length, 2);
 });
 
 test('Codex reads zstd through the JSONL splitter', {
