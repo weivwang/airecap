@@ -90,6 +90,7 @@ export function Receipt({
           {/* Tools without a list price have no dollar value; their receipt totals in tokens. */}
           {view.unit === 'usd' && <Row className="big" label="API 标价" value={usd(view.cost)} />}
           <Row label="Token" value={`${view.tokens.value} ${view.tokens.unit}`} />
+          {view.favourite && <Row label="最爱模型" value={view.favourite} />}
           {view.streak > 0 && <Row label="最长连续" value={`${view.streak} 天`} />}
           {r && r.lateNights > 0 && <Row label="凌晨开工" value={`${r.lateNights} 夜`} />}
           {r && r.parallel > 0 && <Row label="Agent 峰值" value={`${r.parallel} 个`} />}

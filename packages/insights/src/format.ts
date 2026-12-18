@@ -30,6 +30,18 @@ export function toolName(tool: ToolId): string {
   return TOOL_NAMES[tool] ?? tool;
 }
 
+/**
+ * A model id as people say it: `anthropic/claude-haiku-4-5-20251001` and
+ * `us.anthropic.claude-haiku-4-5-20251001-v1:0` are both `claude-haiku-4-5`.
+ */
+export function modelName(id: string): string {
+  return id
+    .slice(id.lastIndexOf('/') + 1)
+    .replace(/^(?:[a-z]{2,6}\.)?(?:anthropic|openai|google|meta|amazon|mistral|deepseek)\./, '')
+    .replace(/-v\d+(?::\d+)?$/, '')
+    .replace(/[-@]\d{8}$/, '');
+}
+
 const grouped = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 
 /** `$91,035`; cents only below ten dollars. */

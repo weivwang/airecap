@@ -21,11 +21,27 @@ const FIRST = Date.UTC(YEAR, 2, 2);
 const LAST = Date.UTC(YEAR, 11, 18);
 const DAY_MS = 86_400_000;
 
-/** Tool, model, share of a day's spend, list price per million cache-read-heavy tokens (USD). */
-const MIX: { tool: string; model: string; share: number; perMillion: number }[] = [
-  { tool: 'claude', model: 'claude-opus-5-5', share: 0.62, perMillion: 0.55 },
-  { tool: 'codex', model: 'gpt-6.3-astra', share: 0.31, perMillion: 0.9 },
-  { tool: 'kimi', model: 'k3.1-pro', share: 0.07, perMillion: 0.2 },
+interface Model {
+  model: string;
+  /** List price per million cache-read-heavy tokens (USD). */
+  perMillion: number;
+}
+
+/** Tool, share of a day's spend, the model in use, and the one it replaced in a given month (1..12). */
+const MIX: { tool: string; share: number; now: Model; replaced?: Model & { in: number } }[] = [
+  {
+    tool: 'claude',
+    share: 0.62,
+    now: { model: 'claude-opus-5-5', perMillion: 0.55 },
+    replaced: { model: 'claude-opus-5', perMillion: 0.7, in: 9 },
+  },
+  {
+    tool: 'codex',
+    share: 0.31,
+    now: { model: 'gpt-6.3-astra', perMillion: 0.9 },
+    replaced: { model: 'gpt-6-sol', perMillion: 1.4, in: 11 },
+  },
+  { tool: 'kimi', share: 0.07, now: { model: 'k3.1-pro', perMillion: 0.2 } },
 ];
 
 export function demoReport(): UsageReport {
@@ -39,11 +55,12 @@ export function demoReport(): UsageReport {
     for (const m of MIX) {
       if (random() < 0.25 && m.share < 0.5) continue;
       const cost = dayCost * m.share * (0.7 + random() * 0.6);
-      const tokens = Math.round((cost / m.perMillion) * 1e6);
+      const used = m.replaced && new Date(t).getUTCMonth() + 1 < m.replaced.in ? m.replaced : m.now;
+      const tokens = Math.round((cost / used.perMillion) * 1e6);
       rows.push({
         date: new Date(t).toISOString().slice(0, 10),
         tool: m.tool,
-        model: m.model,
+        model: used.model,
         input: Math.round(tokens * 0.012),
         output: Math.round(tokens * 0.006),
         cacheRead: Math.round(tokens * 0.962),

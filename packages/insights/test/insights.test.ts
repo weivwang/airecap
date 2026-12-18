@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Rhythm, UsageReport, UsageRow } from '../../scanner/src/schema.ts';
 import { derive } from '../src/derive.ts';
-import { zhBig } from '../src/format.ts';
+import { modelName, zhBig } from '../src/format.ts';
 import { persona } from '../src/persona.ts';
 
 const row = (date: string, tool: string, cost: number, over: Partial<UsageRow> = {}): UsageRow => ({
@@ -62,7 +62,12 @@ test('derive: shares by cost, gaps filled, longest streak, busiest day', () => {
   assert.deepEqual(insights.streak, { days: 3, from: '2026-03-01', to: '2026-03-03' });
   assert.deepEqual(insights.busiestDay, { date: '2026-03-05', cost: 30 });
   assert.equal(insights.activeDays, 4);
-  assert.equal(insights.cacheReadShare, 0.8);
+  // Each row reads 10 fresh and 80 cached tokens to write 10.
+  assert.equal(insights.readPerWrite, 9);
+  assert.equal(insights.cacheHit, 80 / 90);
+  assert.equal(insights.outputTokens, 40);
+  assert.equal(insights.longestBreak, 1);
+  assert.deepEqual(insights.busiestMonth, { month: 3, total: 40 });
   assert.equal(insights.rhythm, null);
 });
 
@@ -112,4 +117,49 @@ test('zhBig: Chinese magnitudes', () => {
   assert.deepEqual(zhBig(3_200_000_000_000), { value: '3.2', unit: '万亿' });
   assert.deepEqual(zhBig(860_000), { value: '86', unit: '万' });
   assert.deepEqual(zhBig(512), { value: '512', unit: '' });
+});
+
+test('modelName: vendor prefixes and date suffixes are not part of the name', () => {
+  assert.equal(modelName('claude-haiku-4-5-20251001'), 'claude-haiku-4-5');
+  assert.equal(modelName('anthropic/claude-opus-4-7'), 'claude-opus-4-7');
+  assert.equal(modelName('us.anthropic.claude-sonnet-4-5-20250929-v1:0'), 'claude-sonnet-4-5');
+  assert.equal(modelName('gpt-5.6-sol'), 'gpt-5.6-sol');
+  assert.equal(modelName('k3.1-pro'), 'k3.1-pro');
+});
+
+test('models: favourite by tokens, costliest by dollars, price compared only among models used enough', () => {
+  const use = (date: string, model: string, tokens: number, cost: number) =>
+    row(date, 'codex', cost, { model, input: 0, output: 0, cacheRead: tokens, cacheWrite: 0 });
+  const { models } = derive(
+    report([
+      use('2026-01-05', 'big', 6_000_000, 6),
+      use('2026-02-05', 'big', 2_000_000, 2),
+      use('2026-02-06', 'pro-20260101', 1_000_000, 30),
+      use('2026-03-01', 'pro', 2_000_000, 60),
+      use('2026-03-02', 'free', 500_000, 0),
+      // Far cheaper per token than anything else, but too little of the year to count.
+      use('2026-03-03', 'blip', 1_000, 0.000001),
+      use('2026-03-04', '<synthetic>', 9_000_000, 0),
+    ]),
+  );
+  assert.equal(models.count, 4);
+  assert.deepEqual([models.favourite?.model, models.favourite?.tokens, models.favourite?.days], ['big', 8_000_000, 2]);
+  assert.deepEqual([models.costliest?.model, models.costliest?.cost], ['pro', 90]);
+  assert.deepEqual([models.cheapest?.model, models.cheapest?.perMillion], ['big', 1]);
+  assert.deepEqual([models.dearest?.model, models.dearest?.perMillion], ['pro', 30]);
+  assert.deepEqual(models.eras, [{ model: 'big', from: 1, to: 2 }, { model: 'pro', from: 3, to: 3 }]);
+});
+
+test('models: one priced model has nothing to be cheaper or dearer than', () => {
+  const { models } = derive(report([row('2026-03-01', 'claude', 5)]));
+  assert.equal(models.favourite?.model, 'm');
+  assert.equal(models.cheapest, null);
+  assert.equal(models.dearest, null);
+});
+
+test('rhythm: the weekday with the most responses', () => {
+  const heat = Array.from({ length: 7 }, () => new Array<number>(24).fill(0));
+  heat[2]![15] = 9;
+  heat[5]![3] = 4;
+  assert.equal(derive(report([row('2026-03-01', 'claude', 1)], quiet({ heat }))).rhythm?.peakWeekday, 2);
 });

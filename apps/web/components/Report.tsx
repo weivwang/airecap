@@ -16,15 +16,32 @@ function dayPart(hour: number): string {
   return hour < 6 ? '凌晨' : hour < 12 ? '上午' : hour < 13 ? '中午' : hour < 18 ? '下午' : '晚上';
 }
 
-function Tile({ label, value, unit, before }: { label: string; value: string | number; unit?: string; before?: string }) {
+function Tile({
+  label,
+  value,
+  unit,
+  before,
+  note,
+  name,
+}: {
+  label: string;
+  value: string | number;
+  unit?: string;
+  before?: string;
+  /** A second, smaller line: the date a record fell on, the number behind a name. */
+  note?: string;
+  /** The value is a name, not a number. */
+  name?: boolean;
+}) {
   return (
-    <div className="tile">
+    <div className={name ? 'tile name' : 'tile'}>
       <p>{label}</p>
       <strong>
         {before && <small className="before">{before}</small>}
         {value}
         {unit && <small>{unit}</small>}
       </strong>
+      {note && <em>{note}</em>}
     </div>
   );
 }
@@ -55,6 +72,8 @@ export function Report({
   const r = view.rhythm;
 
   const tokens = `${view.tokens.value} ${view.tokens.unit}`;
+  // A dollar amount carries its own sign; a bare token count needs the word.
+  const tokenUnit = priced ? undefined : 'token';
 
   return (
     <main className="sheet">
@@ -82,7 +101,32 @@ export function Report({
         <div>
           <p className="label">{priced ? '每日 API 消耗' : '每日 Token 消耗'}</p>
           <DailyChart tools={view.tools} daily={view.daily} unit={view.unit} />
+          <div className="tiles">
+            {view.busiestDay && <Tile label="最烧的一天" value={view.busiestDay.amount} unit={tokenUnit} note={view.busiestDay.date} />}
+            {view.busiestMonth && <Tile label="最烧的一个月" value={view.busiestMonth.amount} unit={tokenUnit} note={view.busiestMonth.month} />}
+            {view.perSession && <Tile label="平均每次对话" value={view.perSession} unit={tokenUnit} />}
+            {view.longestBreak > 0 && <Tile label="最久没碰 AI" value={view.longestBreak} unit="天" />}
+          </div>
         </div>
+
+        {view.models.tiles.length > 0 && (
+          <div>
+            <p className="label">{view.models.count > 1 ? `模型 · 用过 ${view.models.count} 个` : '模型'}</p>
+            <div className="tiles">
+              {view.models.tiles.map((t) => (
+                <Tile key={t.label} label={t.label} value={t.model} note={t.note} name />
+              ))}
+            </div>
+            {view.models.eras.length > 0 && (
+              <p className="eras">
+                <span>每月最爱</span>
+                {view.models.eras.map((e) => (
+                  <span key={e.months}>{e.months} <b>{e.model}</b></span>
+                ))}
+              </p>
+            )}
+          </div>
+        )}
 
         {r && (
           <div>
@@ -90,6 +134,7 @@ export function Report({
             <Heat heat={r.heat} />
             <div className="tiles">
               <Tile label="最活跃" value={r.peakHour > 12 ? r.peakHour - 12 : r.peakHour} unit="点" before={dayPart(r.peakHour)} />
+              {r.peakWeekday && <Tile label="每周最肝" value={r.peakWeekday} />}
               {r.lateNights > 0 && <Tile label="凌晨还在跑" value={r.lateNights} unit="夜" />}
               {view.streak > 0 && <Tile label="最长连续" value={view.streak} unit="天" />}
             </div>
@@ -107,6 +152,15 @@ export function Report({
             </div>
           </div>
         )}
+
+        <div>
+          <p className="label">AI 干的活</p>
+          <div className="tiles">
+            <Tile label="AI 写了" value={view.output.value} unit={`${view.output.unit} token`} note={view.books ?? undefined} />
+            {view.readPerWrite && <Tile label="每写 1 个 token，先读" value={view.readPerWrite} unit="个" />}
+            {view.cacheHit && <Tile label="缓存命中" value={view.cacheHit} />}
+          </div>
+        </div>
       </section>
     </main>
   );
