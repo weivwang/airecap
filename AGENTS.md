@@ -20,4 +20,4 @@ card gets shared. Independent project; unrelated to any other codebase on this m
 - User-facing Chinese copy is reviewed before it ships; persona titles must be something a person
   is happy to post under their own name.
 - `npm test` and `npm run typecheck` pass before a commit. Fixtures are synthetic; a real scan
-  result is never committed (`design/out/` is ignored).
+  result is never committed.

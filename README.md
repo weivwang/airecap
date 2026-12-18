@@ -6,9 +6,12 @@
 
 ```sh
 npm install
-npm run scan -w ai-wrapped -- --out report.json     # 扫描本机，输出一份只有数字的报告
-node --import tsx design/build.ts report.json       # 生成报告页 design/out/report.html
+npm run dev -w @ai-wrapped/web                      # 网站，http://localhost:3210
+npm run scan -w ai-wrapped                          # 扫描本机，确认后上传并打开你的报告
+npm run scan -w ai-wrapped -- --out report.json     # 只在本地存一份报告，不上传
 ```
+
+网站地址用 `--site` 或环境变量 `AI_WRAPPED_SITE` 指定，默认是本机的 `http://localhost:3210`。
 
 电脑时区和你人不在一个地方时，在命令前加 `TZ=Asia/Shanghai`。
 
@@ -16,7 +19,8 @@ node --import tsx design/build.ts report.json       # 生成报告页 design/out
 
 离开你电脑的只有一份报告，里面只有数字、日期、工具名和模型名
 （定义见 [`packages/scanner/src/schema.ts`](packages/scanner/src/schema.ts)）。
-对话内容、文件路径、项目名、会话编号都不会被读出本机，服务端也不保存任何单次会话的信息。
+对话内容、文件路径、项目名、会话编号都不会被读出本机，服务端也不保存任何单次会话的信息；
+上传的内容带了别的字段，接口会直接拒收。
 代码全部开源，可以自己核对。
 
 ## 数据从哪来
@@ -28,6 +32,6 @@ node --import tsx design/build.ts report.json       # 生成报告页 design/out
 
 - `packages/scanner` 本机扫描，产出报告
 - `packages/insights` 从报告算出页面要展示的内容和年度人格
-- `design` 报告页与分享卡的设计稿
+- `apps/web` 网站：首页、报告页、分享小票，以及接收报告的接口
 
 MIT License
