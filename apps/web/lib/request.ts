@@ -1,4 +1,4 @@
-/** Largest body the small owner endpoints read: a key, a name and a number. */
+/** Largest body the small owner endpoints read: a key and a name, or a key and a short list of ids. */
 const MAX_BODY = 2_000;
 
 /** A request's JSON object, or null when it is missing, oversized or not an object. */

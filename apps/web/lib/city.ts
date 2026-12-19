@@ -54,7 +54,7 @@ export interface CityView {
 const round = (n: number) => Math.round(n * 10) / 10;
 
 /** A small seeded generator: the same year always draws the same windows and stars. */
-function seeded(seed: number): () => number {
+export function seeded(seed: number): () => number {
   let s = seed >>> 0;
   return () => {
     s = (s + 0x6d2b79f5) >>> 0;

@@ -6,7 +6,7 @@ import { OG_SIZE } from '@/lib/og-size';
 import { siteOrigin } from '@/lib/origin';
 import { reportProps } from '@/lib/report-page';
 import { SITE_NAME } from '@/lib/site';
-import { loadReport, standing } from '@/lib/store';
+import { loadReport, loadSubscriptions, standing } from '@/lib/store';
 import { usd } from '@/lib/view';
 
 type Props = { params: Promise<{ id: string }> };
@@ -36,6 +36,6 @@ export default async function ReportPage({ params }: Props) {
   const { id } = await params;
   const report = await loadReport(id);
   if (!report) notFound();
-  const [props, listed] = await Promise.all([reportProps(report), standing(id)]);
-  return <Report {...props} id={id} standing={listed} />;
+  const [props, listed, subscriptions] = await Promise.all([reportProps(report), standing(id), loadSubscriptions(id)]);
+  return <Report {...props} id={id} standing={listed} subscriptions={subscriptions} />;
 }

@@ -3,12 +3,14 @@ import { mkdirSync } from 'node:fs';
 import { createClient, type Client } from '@libsql/client';
 import type { UsageReport } from '@scanner/schema';
 import { parseReport } from '@scanner/validate';
+import { cleanSubscriptions } from './subscriptions';
 
 /**
  * Where reports are kept: one row per upload. A row holds the validated report (numbers, dates,
  * tool ids and model ids; see the schema), four numbers copied out of it for sorting, the hash of
- * the key that proves who uploaded it, and, only when that person puts it on the board, the
- * name they typed. There is no column that could hold anything about a conversation or a machine.
+ * the key that proves who uploaded it, and two things only that person can add: the name they
+ * typed when putting it on the board, and which AI subscriptions they ticked from a fixed list.
+ * There is no column that could hold anything about a conversation or a machine.
  */
 
 /** A local SQLite file when no database is configured, so the site runs with no setup. */
@@ -30,6 +32,7 @@ const ADDED_COLUMNS: Record<string, string> = {
   name: 'TEXT',
   persona: 'TEXT',
   tool: 'TEXT',
+  subscriptions: 'TEXT',
 };
 
 let ready: Promise<Client> | undefined;
@@ -134,6 +137,22 @@ export async function unlistReport(id: string, key: unknown): Promise<boolean> {
   if (!(await owns(client, id, key))) return false;
   await client.execute({ sql: 'UPDATE reports SET name = NULL, persona = NULL, tool = NULL WHERE id = ?', args: [id] });
   return true;
+}
+
+/** `chosen` has already passed `cleanSubscriptions`. False when the key does not own the report. */
+export async function setSubscriptions(id: string, key: unknown, chosen: string[]): Promise<boolean> {
+  const client = await db();
+  if (!(await owns(client, id, key))) return false;
+  await client.execute({ sql: 'UPDATE reports SET subscriptions = ? WHERE id = ?', args: [chosen.join(',') || null, id] });
+  return true;
+}
+
+/** The subscriptions the uploader ticked; empty when none, or when there is no such report. */
+export async function loadSubscriptions(id: string): Promise<string[]> {
+  if (!isReportId(id)) return [];
+  const stored = (await (await db()).execute({ sql: 'SELECT subscriptions FROM reports WHERE id = ?', args: [id] })).rows[0]?.subscriptions;
+  // Read back through the same list, so a row can never hand the page anything else.
+  return typeof stored === 'string' ? (cleanSubscriptions(stored.split(',')) ?? []) : [];
 }
 
 export async function deleteReport(id: string, key: unknown): Promise<boolean> {

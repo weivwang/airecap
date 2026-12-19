@@ -2,7 +2,7 @@ import type { Insights } from '@insights/derive';
 import { int, pct, toolName, zhBig, zhDate } from '@insights/format';
 import type { ModelUse } from '@insights/models';
 import { buildCity, type CityView } from './city';
-import { OTHER_COLOR, TOOL_COLORS } from './colors';
+import { modelColors, OTHER_COLOR, TOOL_COLORS } from './colors';
 
 /** Lines a chart can carry before they stop being told apart. */
 const MAX_SERIES = 4;
@@ -65,6 +65,18 @@ export interface ReportView {
   output: { value: string; unit: string };
   /** The same as shelves of a book everyone knows; null below one book. */
   books: string | null;
+  /** That comparison in parts, for a headline: 196, 套, 《哈利·波特》. */
+  written: { count: string; unit: string; book: string } | null;
+  /**
+   * January to December: the month's most-used model in its card colour, and how the month
+   * compares with the busiest one (0..1). Null for a month without a known model.
+   */
+  months: ({ model: string; color: string; share: number } | null)[];
+  /**
+   * The models used most, most tokens first, in their card colours: tokens as text (475 亿),
+   * and the size against the first one (0..1).
+   */
+  ranking: { model: string; color: string; tokens: string; ratio: number }[];
   /** Tokens read per token written; empty when nothing was written. */
   readPerWrite: string;
   /** Share of what was read that came from cache; empty when none did. */
@@ -85,6 +97,9 @@ export type Unit = 'usd' | 'tokens';
 
 const sum = (ns: number[]) => ns.reduce((a, b) => a + b, 0);
 
+/** Models on the ranking card. */
+const MAX_RANKED = 5;
+
 export function buildView(insights: Insights): ReportView {
   const indexed = insights.tools.map((t, index) => ({ ...t, index }));
   const named = indexed.filter((t) => TOOL_COLORS[t.tool] && t.share >= MIN_SHARE).slice(0, MAX_SERIES);
@@ -100,6 +115,21 @@ export function buildView(insights: Insights): ReportView {
     use ? [{ label, model: use.model, note: note(use) }] : [];
   const perMillion = (use: ModelUse) => `均价 ${price(use.perMillion ?? 0)} / 百万 token`;
   const words = insights.outputTokens * WORDS_PER_TOKEN;
+  const written =
+    words >= HARRY_POTTER_WORDS
+      ? { count: int(words / HARRY_POTTER_WORDS), unit: '套', book: '《哈利·波特》' }
+      : words >= FIRST_HARRY_POTTER_WORDS
+        ? { count: int(words / FIRST_HARRY_POTTER_WORDS), unit: '本', book: '《哈利·波特与魔法石》' }
+        : null;
+  const city = buildCity(insights);
+  // One colour per model on every card: the skyline's models keep theirs, the rest take the next free ones.
+  const ranked = m.uses.slice(0, MAX_RANKED);
+  const skyline = city.legend.map((entry) => entry.name).filter((name) => m.uses.some((u) => u.model === name));
+  const painted = [...new Set([...skyline, ...ranked.map((u) => u.model)])];
+  const cityColor = new Map(modelColors(painted).map((color, i) => [painted[i]!, color]));
+  const monthTotals = Array.from({ length: 12 }, () => 0);
+  for (const d of insights.daily) monthTotals[Number(d.date.slice(5, 7)) - 1]! += d.total;
+  const busiestMonthTotal = Math.max(...monthTotals);
 
   const r = insights.rhythm;
   return {
@@ -119,7 +149,7 @@ export function buildView(insights: Insights): ReportView {
       series: groups.map((g) => insights.daily.map((d) => sum(g.members.map((m) => d.byTool[m.index] ?? 0)))),
     },
     streak: insights.streak?.days ?? 0,
-    city: buildCity(insights),
+    city,
     favourite: m.favourite?.model ?? '',
     models: {
       tiles: [
@@ -142,12 +172,21 @@ export function buildView(insights: Insights): ReportView {
       : '',
     longestBreak: insights.longestBreak,
     output: zhBig(insights.outputTokens),
-    books:
-      words >= HARRY_POTTER_WORDS
-        ? `约 ${int(words / HARRY_POTTER_WORDS)} 套《哈利·波特》`
-        : words >= FIRST_HARRY_POTTER_WORDS
-          ? `约 ${int(words / FIRST_HARRY_POTTER_WORDS)} 本《哈利·波特与魔法石》`
-          : null,
+    books: written && `约 ${written.count} ${written.unit}${written.book}`,
+    written,
+    months: monthTotals.map((total, i) => {
+      const era = m.eras.find((e) => e.from <= i + 1 && i + 1 <= e.to);
+      // An era runs across a month off; nobody lived anywhere that month.
+      return era && total > 0
+        ? { model: era.model, color: cityColor.get(era.model) ?? OTHER_COLOR, share: busiestMonthTotal ? total / busiestMonthTotal : 0 }
+        : null;
+    }),
+    ranking: ranked.map((u) => ({
+      model: u.model,
+      color: cityColor.get(u.model) ?? OTHER_COLOR,
+      tokens: amount(u.tokens, 'tokens'),
+      ratio: u.tokens / ranked[0]!.tokens,
+    })),
     readPerWrite: insights.readPerWrite && insights.readPerWrite >= 1 ? int(insights.readPerWrite) : '',
     cacheHit: insights.cacheHit > 0 ? pct(insights.cacheHit) : '',
     rhythm: r && {
@@ -161,6 +200,11 @@ export function buildView(insights: Insights): ReportView {
       longest: r.longestSession ? int(r.longestSession.minutes / 60) : '',
     },
   };
+}
+
+/** What a Chinese speaker calls that stretch of the day. */
+export function dayPart(hour: number): string {
+  return hour < 6 ? '凌晨' : hour < 12 ? '上午' : hour < 13 ? '中午' : hour < 18 ? '下午' : '晚上';
 }
 
 /** An amount in the report's unit: `$91,035`, or `1,137 亿` for tokens. */

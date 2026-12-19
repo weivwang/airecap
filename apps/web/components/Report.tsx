@@ -1,21 +1,27 @@
 'use client';
 
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
 import type { Insights } from '@insights/derive';
 import { persona as pickPersona } from '@insights/persona';
-import { usd, type ReportView } from '@/lib/view';
+import { claim } from '@/lib/mine';
+import { cleanSubscriptions, SUBSCRIPTIONS, subscriptionsOf } from '@/lib/subscriptions';
+import { dayPart, usd, type ReportView } from '@/lib/view';
 import { GetStarted, type Start } from './GetStarted';
 import { DailyChart } from './DailyChart';
 import { Heat } from './Heat';
+import { Lights } from './Lights';
+import { Books } from './Books';
 import { City } from './City';
 import type { Qr } from './Stamp';
 import { ReportFooter, type Standing } from './ReportFooter';
+import { MIN_RANKED, Rank } from './Rank';
 import { ShareActions } from './ShareActions';
+import { Signs } from './Signs';
+import { MIN_CREW, Site } from './Site';
+import { Street } from './Street';
 
-/** What a Chinese speaker calls that stretch of the day. */
-function dayPart(hour: number): string {
-  return hour < 6 ? '凌晨' : hour < 12 ? '上午' : hour < 13 ? '中午' : hour < 18 ? '下午' : '晚上';
-}
+/** How long the page keeps saying that a change was not saved. */
+const FEEDBACK_MS = 1800;
 
 function Tile({
   label,
@@ -54,6 +60,7 @@ export function Report({
   start,
   id,
   standing = null,
+  subscriptions = [],
 }: {
   view: ReportView;
   insights: Insights;
@@ -64,13 +71,65 @@ export function Report({
   id?: string;
   /** Where the report stands on the board, when its owner listed it. */
   standing?: Standing | null;
+  /** The AI subscriptions the uploader ticked. */
+  subscriptions?: string[];
 }) {
   const sample = id === undefined;
   const priced = view.unit === 'usd';
-  const card = useRef<HTMLDivElement>(null);
   const persona = useMemo(() => pickPersona(insights), [insights]);
 
   const r = view.rhythm;
+
+  // The share cards, side by side in a strip the viewer swipes through; each can be saved on its own.
+  const share = { view, qr, sample };
+  const cards: { key: string; label: string; draw: (ref: Ref<HTMLDivElement>) => ReactNode }[] = [
+    { key: 'city', label: '全年', draw: (ref) => <City ref={ref} persona={persona} {...share} /> },
+    ...(view.ranking.length >= MIN_RANKED ? [{ key: 'rank', label: '最爱', draw: (ref: Ref<HTMLDivElement>) => <Rank ref={ref} {...share} /> }] : []),
+    ...(r ? [{ key: 'lights', label: '作息', draw: (ref: Ref<HTMLDivElement>) => <Lights ref={ref} {...share} /> }] : []),
+    ...(view.months.some(Boolean) ? [{ key: 'street', label: '搬家', draw: (ref: Ref<HTMLDivElement>) => <Street ref={ref} {...share} /> }] : []),
+    ...(r && r.parallel >= MIN_CREW ? [{ key: 'site', label: '并行', draw: (ref: Ref<HTMLDivElement>) => <Site ref={ref} {...share} /> }] : []),
+    ...(view.written ? [{ key: 'books', label: '产出', draw: (ref: Ref<HTMLDivElement>) => <Books ref={ref} {...share} /> }] : []),
+  ];
+  const [shown, setShown] = useState(0);
+
+  // The uploader ticks their subscriptions under the card and watches the signs light up.
+  const [ownerKey, setOwnerKey] = useState<string | null>(null);
+  useEffect(() => setOwnerKey(id === undefined ? null : claim(id)), [id]);
+  const [chosen, setChosen] = useState(subscriptions);
+  const saved = useRef(subscriptions);
+  const saving = useRef(Promise.resolve());
+  const [unsaved, setUnsaved] = useState(false);
+  const toggle = (subscription: string) => {
+    const next = cleanSubscriptions(chosen.includes(subscription) ? chosen.filter((s) => s !== subscription) : [...chosen, subscription]) ?? [];
+    setChosen(next);
+    // One request at a time, so the last click is what the server ends up with.
+    saving.current = saving.current.then(async () => {
+      const response = await fetch(`/api/reports/${id}/subscriptions`, {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ key: ownerKey, subscriptions: next }),
+      }).catch(() => null);
+      if (response?.ok) {
+        saved.current = next;
+        return;
+      }
+      setChosen(saved.current);
+      setUnsaved(true);
+      setTimeout(() => setUnsaved(false), FEEDBACK_MS);
+    });
+  };
+  if (chosen.length || ownerKey) {
+    cards.push({ key: 'signs', label: '订阅', draw: (ref) => <Signs ref={ref} subscriptions={subscriptionsOf(chosen)} {...share} /> });
+  }
+
+  const strip = useRef<HTMLDivElement>(null);
+  const drawn = useRef<(HTMLDivElement | null)[]>([]);
+  /** The card in view: the one the buttons copy and save. */
+  const card = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    card.current = drawn.current[shown] ?? null;
+  }, [shown]);
+  const show = (i: number) => strip.current?.scrollTo({ left: i * strip.current.clientWidth, behavior: 'smooth' });
 
   const tokens = `${view.tokens.value} ${view.tokens.unit}`;
   // A dollar amount carries its own sign; a bare token count needs the word.
@@ -80,7 +139,32 @@ export function Report({
     <main className="sheet">
       {/* The card and what to do with it come first; everything else is detail below. */}
       <section className="top">
-        <City ref={card} view={view} persona={persona} qr={qr} sample={sample} />
+        <div className="deck">
+          <div
+            className="strip"
+            ref={strip}
+            onScroll={(e) => setShown(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
+          >
+            {cards.map((c, i) => (
+              <div key={c.key}>{c.draw((el) => { drawn.current[i] = el; })}</div>
+            ))}
+          </div>
+          {cards.length > 1 && (
+            <div className="seg tabs">
+              {cards.map((c, i) => (
+                <button key={c.key} type="button" aria-pressed={i === shown} onClick={() => show(i)}>{c.label}</button>
+              ))}
+            </div>
+          )}
+          {ownerKey && cards[shown]?.key === 'signs' && (
+            <div className="chips" role="group" aria-label="我订阅的 AI">
+              {SUBSCRIPTIONS.map((s) => (
+                <button key={s.id} type="button" aria-pressed={chosen.includes(s.id)} onClick={() => toggle(s.id)}>{s.name}</button>
+              ))}
+              {unsaved && <p role="alert">没保存上，再点一次</p>}
+            </div>
+          )}
+        </div>
         <div className="side">
           <p className="label">{view.year} · {sample ? '示例' : priced ? '按 API 标价折算' : '全年用量'}</p>
           <p className="hero">
@@ -91,7 +175,7 @@ export function Report({
             <GetStarted start={start} />
           ) : (
             <>
-              <ShareActions card={card} name={`xiaopiao-${view.year}`} />
+              <ShareActions card={card} name={`xiaopiao-${view.year}-${cards[shown]?.key ?? 'city'}`} />
               <ReportFooter id={id} standing={standing} />
             </>
           )}

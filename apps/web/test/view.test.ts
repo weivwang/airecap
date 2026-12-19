@@ -83,3 +83,41 @@ test('price', () => {
   assert.equal(price(13.728), '$13.73');
   assert.equal(price(0.004), '<$0.01');
 });
+
+test('buildView: one house a month, in the colour of that month\'s model', () => {
+  const view = buildView(derive(demoReport()));
+  assert.deepEqual(view.months.map((m) => m?.model ?? null), [
+    null, null,
+    'claude-opus-5', 'claude-opus-5', 'claude-opus-5', 'claude-opus-5', 'claude-opus-5', 'claude-opus-5',
+    'claude-opus-5-5', 'claude-opus-5-5', 'claude-opus-5-5', 'claude-opus-5-5',
+  ]);
+  // The street and the skyline paint a model the same colour.
+  const legend = new Map(view.city.legend.map((entry) => [entry.name, entry.color]));
+  for (const m of view.months) if (m) assert.equal(m.color, legend.get(m.model));
+  assert.equal(Math.max(...view.months.map((m) => m?.share ?? 0)), 1);
+});
+
+test('buildView: a month off has no house, even between two months on the same model', () => {
+  const view = buildView(derive(report([row('2026-03-01', 'claude', 5), row('2026-05-01', 'claude', 10)])));
+  assert.deepEqual(view.months.map((m) => m && [m.model, m.share]), [
+    null, null, ['m', 0.5], null, ['m', 1], null, null, null, null, null, null, null,
+  ]);
+});
+
+test('buildView: what the models wrote, counted in a book everyone knows', () => {
+  assert.deepEqual(buildView(derive(demoReport())).written, { count: '77', unit: '套', book: '《哈利·波特》' });
+  // Too little for one book says nothing.
+  assert.equal(buildView(derive(report([row('2026-03-01', 'claude', 5)]))).written, null);
+});
+
+test('buildView: the ranking is the five models used most, in the skyline\'s colours', () => {
+  const view = buildView(derive(demoReport()));
+  assert.equal(view.ranking.length, 5);
+  assert.equal(view.ranking[0]!.model, view.favourite);
+  assert.equal(view.ranking[0]!.ratio, 1);
+  for (let i = 1; i < view.ranking.length; i++) assert.ok(view.ranking[i]!.ratio <= view.ranking[i - 1]!.ratio);
+  const legend = new Map(view.city.legend.map((entry) => [entry.name, entry.color]));
+  for (const m of view.ranking) if (legend.has(m.model)) assert.equal(m.color, legend.get(m.model));
+  assert.equal(new Set(view.ranking.map((m) => m.color)).size, 5);
+  assert.match(view.ranking[0]!.tokens, /^[\d.,]+ (万|亿)$/);
+});
