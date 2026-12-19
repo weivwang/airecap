@@ -18,6 +18,7 @@ import { ReportFooter, type Standing } from './ReportFooter';
 import { PersonaCard } from './PersonaCard';
 import { MIN_RANKED, Rank } from './Rank';
 import { ShareActions } from './ShareActions';
+import { Totals } from './Totals';
 import { Signs } from './Signs';
 import { MIN_CREW, Site } from './Site';
 import { MIN_MONTHS, Street } from './Street';
@@ -87,6 +88,7 @@ export function Report({
   const share = { view, qr, sample };
   const cards: { key: string; label: string; draw: (ref: Ref<HTMLDivElement>) => ReactNode }[] = [
     { key: 'city', label: t.card.tabs.city, draw: (ref) => <City ref={ref} persona={persona} {...share} /> },
+    { key: 'totals', label: t.card.tabs.totals, draw: (ref) => <Totals ref={ref} {...share} /> },
     ...(view.ranking.length >= MIN_RANKED ? [{ key: 'rank', label: t.card.tabs.rank, draw: (ref: Ref<HTMLDivElement>) => <Rank ref={ref} {...share} /> }] : []),
     ...(r ? [{ key: 'lights', label: t.card.tabs.lights, draw: (ref: Ref<HTMLDivElement>) => <Lights ref={ref} {...share} /> }] : []),
     ...(view.months.filter(Boolean).length >= MIN_MONTHS ? [{ key: 'street', label: t.card.tabs.street, draw: (ref: Ref<HTMLDivElement>) => <Street ref={ref} {...share} /> }] : []),
@@ -134,10 +136,17 @@ export function Report({
   const card = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     card.current = drawn.current[shown] ?? null;
-    // On a narrow screen the tabs scroll: keep the one for the card in view in sight.
+    // When the tabs do not all fit they scroll: keep the one for the card in view, and the
+    // tab either side of it, whole.
     const row = tabs.current;
-    const tab = row?.children[shown] as HTMLElement | undefined;
-    if (row && tab) row.scrollTo({ left: tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2, behavior: 'smooth' });
+    if (!row) return;
+    const first = row.children[Math.max(0, shown - 1)] as HTMLElement | undefined;
+    const last = row.children[Math.min(row.children.length - 1, shown + 1)] as HTMLElement | undefined;
+    if (!first || !last) return;
+    const from = shown === 0 ? 0 : first.offsetLeft;
+    const to = shown === row.children.length - 1 ? row.scrollWidth : last.offsetLeft + last.offsetWidth;
+    if (from < row.scrollLeft) row.scrollTo({ left: from, behavior: 'smooth' });
+    else if (to > row.scrollLeft + row.clientWidth) row.scrollTo({ left: to - row.clientWidth, behavior: 'smooth' });
   }, [shown]);
   const show = (i: number) => strip.current?.scrollTo({ left: i * strip.current.clientWidth, behavior: 'smooth' });
 
@@ -179,7 +188,11 @@ export function Report({
           <p className="hero">
             {priced ? usd(view.cost) : <>{view.tokens.value}<small>{t.tokenUnit(view.tokens.unit)}</small></>}
           </p>
-          <p className="sub">{t.report.sub(priced ? view.tokensText : null, view.sessions, view.activeDays)}</p>
+          <dl className="totals">
+            {priced && <div><dt>{view.tokensCount}</dt><dd>{t.tokenWord}</dd></div>}
+            <div><dt>{view.sessions}</dt><dd>{t.report.sessions}</dd></div>
+            <div><dt>{view.activeDays}</dt><dd>{t.report.activeDays}</dd></div>
+          </dl>
           {id === undefined ? (
             <GetStarted start={start} />
           ) : (

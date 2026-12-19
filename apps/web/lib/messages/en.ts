@@ -38,7 +38,7 @@ export const en: Messages = {
     head: 'AI YEAR IN REVIEW',
     sample: 'Sample',
     qr: 'Build yours',
-    tabs: { city: 'Year', rank: 'Models', lights: 'Hours', street: 'Months', site: 'Agents', books: 'Output', signs: 'Plans', persona: 'Type' },
+    tabs: { city: 'Year', totals: 'Usage', rank: 'Models', lights: 'Hours', street: 'Months', site: 'Agents', books: 'Output', signs: 'Plans', persona: 'Type' },
     city: {
       title: (scale) => [`The ${{ village: 'block', town: 'town', city: 'city' }[scale]} I built`, 'this year.'],
       tallest: (date) => `${date} · tallest tower`,
@@ -46,6 +46,7 @@ export const en: Messages = {
       line: (persona, days, worth) => `${persona} · ${many(days, 'active day')} · ${worth}`,
       worth: (usd) => `${usd} at API prices`,
     },
+    totals: { title: (tokens) => ['This year I burned', `${tokens}.`] },
     rank: { title: (model) => ['Favorite this year', model] },
     lights: {
       nights: (n) => [`${many(n, 'late night')},`, 'lights still on.'],
@@ -87,7 +88,8 @@ export const en: Messages = {
     sample: 'Sample',
     priced: 'at API prices',
     unpriced: 'usage this year',
-    sub: (tokens, sessions, days) => `${tokens ? `${tokens} · ` : ''}${many(sessions, 'session')} · ${many(days, 'active day')}`,
+    sessions: 'sessions',
+    activeDays: 'active days',
     dailySpend: 'Daily API spend',
     dailyTokens: 'Daily tokens',
     busiestDay: 'Biggest day',

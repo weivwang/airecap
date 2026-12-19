@@ -48,7 +48,10 @@ a { color: inherit; text-decoration: none; }
 .chips p { flex-basis: 100%; text-align: center; font-size: 13px; color: var(--text-2); }
 .side { flex: 1; min-width: 0; max-width: 480px; }
 .side .hero { font-size: clamp(56px, 7.4vw, 104px); margin-top: 14px; }
-.side .sub { font-size: 21px; margin-top: 18px; }
+/* The year's other three numbers, each over what it counts. */
+.side .totals { display: flex; gap: 40px; margin-top: 26px; }
+.side .totals dt { font: 700 34px/1 var(--sans); letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.side .totals dd { margin-top: 9px; font-size: 15px; color: var(--text-2); white-space: nowrap; }
 .side .actions { justify-content: flex-start; margin-top: 40px; }
 .side .after { align-items: flex-start; }
 .side .start { margin-top: 40px; max-width: min(30em, 100%); }
@@ -271,7 +274,7 @@ a { color: inherit; text-decoration: none; }
   .side .actions { justify-content: center; }
   .side .after, .side .start { align-items: center; }
   /* The receipt above already says these; on a phone go straight to what you can do. */
-  .side > .label, .side .hero, .side .sub { display: none; }
+  .side > .label, .side .hero, .side .totals { display: none; }
   .details { padding: 8px 20px 96px; gap: 64px; }
   .details .tiles { grid-template-columns: 1fr 1fr; }
   .side .command.ai { flex-direction: column; align-items: stretch; }

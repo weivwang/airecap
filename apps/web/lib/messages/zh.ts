@@ -51,7 +51,7 @@ export const zh = {
     head: 'AI 使用年度总结',
     sample: '示例',
     qr: '也来盖一座',
-    tabs: { city: '全年', rank: '最爱', lights: '作息', street: '每月', site: '并行', books: '产出', signs: '订阅', persona: '人格' },
+    tabs: { city: '全年', totals: '用量', rank: '最爱', lights: '作息', street: '每月', site: '并行', books: '产出', signs: '订阅', persona: '人格' },
     city: {
       title: (scale: 'village' | 'town' | 'city') => ['这是我今年', `盖的${{ village: '楼', town: '小镇', city: '城' }[scale]}。`],
       tallest: (date: string) => `${date} · 最高的一栋`,
@@ -59,6 +59,8 @@ export const zh = {
       line: (persona: string, days: number, worth: string) => `${persona} · 活跃 ${days} 天 · ${worth}`,
       worth: (usd: string) => `API 折算 ${usd}`,
     },
+    /** `tokens` is the year's count with its word: 1,137 亿 token. */
+    totals: { title: (tokens: string) => ['今年烧掉', `${tokens}。`] },
     rank: { title: (model: string) => ['今年最爱', model] },
     lights: {
       nights: (n: number) => [`${n} 个凌晨，`, '灯还亮着。'],
@@ -103,7 +105,9 @@ export const zh = {
     sample: '示例',
     priced: '按 API 标价折算',
     unpriced: '全年用量',
-    sub: (tokens: string | null, sessions: string, days: number) => `${tokens ? `${tokens} · ` : ''}${sessions} 次对话 · 活跃 ${days} 天`,
+    /** Under the year's conversations and its active days, each set as a number. */
+    sessions: '对话次数',
+    activeDays: '活跃天数',
     dailySpend: '每日 API 消耗',
     dailyTokens: '每日 Token 消耗',
     busiestDay: '最烧的一天',
