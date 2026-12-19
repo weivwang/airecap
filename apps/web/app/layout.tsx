@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
-import { I18n, LanguageLink } from '@/components/I18n';
+import { I18n } from '@/components/I18n';
+import { SiteNav } from '@/components/SiteNav';
 import { requestLocale } from '@/lib/locale';
 import { messages } from '@/lib/messages';
 import { OG_SIZE } from '@/lib/og-size';
@@ -18,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export const viewport: Viewport = { themeColor: '#090b18', colorScheme: 'dark' };
+export const viewport: Viewport = { themeColor: '#000000', colorScheme: 'dark' };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const locale = await requestLocale();
@@ -26,10 +27,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     <html lang={locale === 'zh' ? 'zh-CN' : 'en'}>
       <body>
         <I18n locale={locale}>
+          <SiteNav />
           {children}
-          <footer className="site-foot">
-            <LanguageLink />
-          </footer>
         </I18n>
       </body>
     </html>

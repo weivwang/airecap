@@ -152,6 +152,7 @@ export const en: Messages = {
     board: 'Leaderboard',
     sampleLink: 'See a sample report',
     sampleTitle: 'Sample',
+    sampleNav: 'Demo',
     notFound: 'Report not found',
   },
 

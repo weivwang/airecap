@@ -31,7 +31,7 @@ export function Heat({ heat }: { heat: number[][] }) {
                 width={CELL_W}
                 height={CELL_H}
                 rx={4}
-                fill={v ? '#ffd382' : '#1c2039'}
+                fill={v ? '#ffd382' : '#1d1d1f'}
                 // Square root so a quiet hour is still told apart from an empty one.
                 fillOpacity={v ? 0.12 + 0.88 * Math.sqrt(v / max) : 1}
                 onPointerEnter={() => setHover({ d, h })}

@@ -173,6 +173,7 @@ export const zh = {
     board: '排行榜',
     sampleLink: '看示例报告',
     sampleTitle: '示例',
+    sampleNav: '示例报告',
     notFound: '没找到这份年度总结',
   },
 

@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { GetStarted } from '@/components/GetStarted';
 import { SampleFilm } from '@/components/SampleFilm';
 import { DEMO_SUBSCRIPTIONS, demoReport } from '@/lib/demo';
@@ -15,7 +14,6 @@ export default async function HomePage() {
         <h1>{t.home.title[0]}<br /><span>{t.home.title[1]}</span></h1>
         <GetStarted start={start} />
         <p className="sub">{t.home.facts.slice(start.phone ? 1 : 0).join(' · ')}</p>
-        <Link className="mine" href="/board">{t.home.board}</Link>
       </div>
     </main>
   );

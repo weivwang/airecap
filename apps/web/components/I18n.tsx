@@ -26,7 +26,7 @@ export function LanguageLink() {
   return (
     <button
       type="button"
-      className="quiet language"
+      className="language"
       lang={t.otherLanguage.locale === 'zh' ? 'zh-CN' : 'en'}
       onClick={() => {
         document.cookie = `${LOCALE_COOKIE}=${t.otherLanguage.locale}; path=/; max-age=${KEEP_SECONDS}; samesite=lax`;
