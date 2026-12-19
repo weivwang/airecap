@@ -171,6 +171,7 @@ export const en: Messages = {
   home: {
     title: ['Your AI', 'Year in Review'],
     facts: ['Runs locally', 'Usage totals only, no code or prompts'],
+    source: 'View source',
     board: 'Leaderboard',
     sampleLink: 'See a sample report',
     sampleTitle: 'Sample',
@@ -202,11 +203,13 @@ export const en: Messages = {
   legal: {
     rights: (year) => `© ${year} AI Year in Review`,
     privacy: 'Privacy Policy',
+    source: 'Source Code',
   },
 
   privacy: {
     title: 'Privacy Policy',
     updated: 'Updated December 19, 2026',
+    source: { title: 'Open source', body: 'The code for both the command and the site is public. You can check for yourself what it reads and what it uploads.', link: 'View the source on GitHub' },
     sections: [
       {
         title: 'The counting happens on your computer',

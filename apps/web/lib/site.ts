@@ -6,3 +6,5 @@ export function command(origin: string): string {
   return `npx ${origin}/cli.tgz`;
 }
 
+/** Where anyone can read the code of the command and of the site. */
+export const SOURCE_URL = 'https://github.com/weivwang/airecap';

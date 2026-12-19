@@ -48,6 +48,7 @@ button, a, input { -webkit-tap-highlight-color: transparent; }
   width: min(1024px, 100%); height: 100%; margin: 0 auto; padding: 0 22px; display: flex; align-items: center; justify-content: space-between; gap: 20px;
   font-size: 12px; color: var(--text-3); white-space: nowrap;
 }
+.foot nav { display: flex; gap: 22px; }
 .foot a { transition: color .25s; }
 .foot a:hover { color: var(--text); }
 
@@ -62,6 +63,8 @@ button, a, input { -webkit-tap-highlight-color: transparent; }
 .prose ul { padding-left: 1.2em; }
 .prose :is(p + ul, ul + p) { margin-top: 12px; }
 .prose li::marker { color: var(--text-3); }
+.prose a { color: var(--light); }
+.prose a:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 /* ── a single card on its own page (a comparison) ────────────────────── */
 .report section {
@@ -303,6 +306,8 @@ button, a, input { -webkit-tap-highlight-color: transparent; }
 .home .pitch { width: min(700px, 100%); padding: 0 20px; display: flex; flex-direction: column; align-items: center; }
 .home h1 { font-size: clamp(40px, min(5.6vw, 11.4svh - 27px), 76px); font-weight: 600; letter-spacing: -.022em; line-height: 1.1; margin-bottom: clamp(18px, 4svh, 40px); }
 .home .sub { font-size: 14px; margin: 20px 0 0; }
+.home .sub a { color: var(--text-2); text-decoration: underline; text-decoration-color: var(--text-3); text-underline-offset: 3px; transition: color .25s; }
+.home .sub a:hover { color: var(--text); }
 /* The second line of the headline in the colours of the cards' dusk. */
 .home h1 span { background: linear-gradient(90deg, #ffdc9c, #ffa56e 55%, #d08cff); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .command.ai code span { color: var(--light); }

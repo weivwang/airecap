@@ -196,6 +196,8 @@ export const zh = {
     title: ['你的 AI 使用', '年度总结'],
     /** Under the way in. The first is left out on a phone, where the box above already says it. */
     facts: ['本地运行', '仅传用量统计，不传代码和对话'],
+    /** The last of the facts, a link to the code. */
+    source: '查看源代码',
     board: '排行榜',
     sampleLink: '看示例报告',
     sampleTitle: '示例',
@@ -230,11 +232,14 @@ export const zh = {
   legal: {
     rights: (year: number) => `© ${year} AI 年度总结`,
     privacy: '隐私政策',
+    source: '源代码',
   },
 
   privacy: {
     title: '隐私政策',
     updated: '更新于 2026 年 12 月 19 日',
+    /** The last section, which ends in a link to the code. */
+    source: { title: '代码开源', body: '命令和网站的代码全部公开。命令读了什么、上传了什么，都可以自己核对。', link: '在 GitHub 上查看源代码' },
     sections: [
       {
         title: '统计在你的电脑上完成',

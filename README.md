@@ -1,5 +1,7 @@
 # AI 年度总结
 
+<https://airecap.dev>
+
 把你今年在 Claude Code、Codex、CodeBuddy 等 AI 编程工具上的用量，做成一份可以分享的年度总结；
 还能上排行榜，和朋友 PK。
 
@@ -20,7 +22,7 @@ npm run seed -w @xiaopiao/web                 # 往本机数据库放几个示�
 
 电脑时区和你人不在一个地方时，在命令前加 `TZ=Asia/Shanghai`。
 
-网站有中文和英文两种语言：按浏览器语言自动选，页面底部可以切换；文案都在 `apps/web/lib/messages/`，加一种语言就是加一个文件。链接预览图目前只有中文。
+网站有中文和英文两种语言：按浏览器语言自动选，页面顶部可以切换；文案都在 `apps/web/lib/messages/`，加一种语言就是加一个文件。链接预览图目前只有中文。
 
 ## 隐私
 

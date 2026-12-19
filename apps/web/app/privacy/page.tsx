@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { requestMessages } from '@/lib/locale';
+import { SOURCE_URL } from '@/lib/site';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await requestMessages();
@@ -21,6 +22,11 @@ export default async function PrivacyPage() {
           {s.after.map((line) => <p key={line}>{line}</p>)}
         </section>
       ))}
+      <section>
+        <h2>{t.source.title}</h2>
+        <p>{t.source.body}</p>
+        <p><a href={SOURCE_URL} target="_blank" rel="noreferrer">{t.source.link}</a></p>
+      </section>
     </main>
   );
 }
