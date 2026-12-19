@@ -193,7 +193,7 @@ export function Report({
 
       <section className="details">
         <div>
-          <p className="label">{priced ? t.report.dailySpend : t.report.dailyTokens}</p>
+          <h2>{priced ? t.report.dailySpend : t.report.dailyTokens}</h2>
           <DailyChart tools={view.tools} daily={view.daily} unit={view.unit} />
           <div className="tiles">
             {view.busiestDay && <Tile label={t.report.busiestDay} value={view.busiestDay.amount} unit={tokenUnit} note={view.busiestDay.date} />}
@@ -205,7 +205,7 @@ export function Report({
 
         {view.models.tiles.length > 0 && (
           <div>
-            <p className="label">{t.report.models(view.models.count)}</p>
+            <h2>{t.report.models(view.models.count)}</h2>
             <div className="tiles">
               {view.models.tiles.map((tile) => (
                 <Tile key={tile.label} label={tile.label} value={tile.model} note={tile.note} name />
@@ -224,7 +224,7 @@ export function Report({
 
         {r && (
           <div>
-            <p className="label">{t.report.hours}</p>
+            <h2>{t.report.hours}</h2>
             <Heat heat={r.heat} />
             <div className="tiles">
               <Tile label={t.report.peakHour} {...t.hourParts(r.peakHour)} />
@@ -237,7 +237,7 @@ export function Report({
 
         {r && (
           <div>
-            <p className="label">{t.report.boss}</p>
+            <h2>{t.report.boss}</h2>
             <div className="tiles">
               {r.parallel > 0 && <Tile label={t.report.parallel} value={r.parallel} unit={t.unit.agents} />}
               {r.subagents && <Tile label={t.report.subagents} value={r.subagents} unit={t.unit.items} />}
@@ -248,7 +248,7 @@ export function Report({
         )}
 
         <div>
-          <p className="label">{t.report.work}</p>
+          <h2>{t.report.work}</h2>
           <div className="tiles">
             <Tile label={t.report.wrote} value={view.output.value} unit={t.tokenUnit(view.output.unit)} note={view.written ? t.report.books(view.written.count, view.written.whole) : undefined} />
             {view.readPerWrite && <Tile label={t.report.read} value={view.readPerWrite} unit={t.unit.items} />}

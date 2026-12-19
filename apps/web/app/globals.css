@@ -34,7 +34,7 @@ a { color: inherit; text-decoration: none; }
 .strip::-webkit-scrollbar { display: none; }
 .strip > div { flex: 0 0 100%; scroll-snap-align: center; }
 .strip .card { width: 100%; }
-.deck .tabs { display: flex; width: max-content; max-width: 100%; margin: 16px auto 0; overflow-x: auto; scrollbar-width: none; }
+.deck .tabs { position: relative; display: flex; width: max-content; max-width: 100%; margin: 16px auto 0; overflow-x: auto; scrollbar-width: none; }
 .deck .tabs::-webkit-scrollbar { display: none; }
 .deck .tabs button { padding-inline: 10px; }
 /* The uploader's own choices for the card above. */
@@ -55,9 +55,14 @@ a { color: inherit; text-decoration: none; }
 .side .command code { min-width: 0; }
 .details {
   width: min(920px, 100%); margin: 0 auto; padding: 24px 28px 120px;
-  display: flex; flex-direction: column; gap: 96px;
+  display: flex; flex-direction: column; gap: 56px;
 }
-.details .tiles { margin-top: 24px; }
+.details > div { border-top: 1px solid var(--line); padding-top: 28px; }
+.details h2 { display: flex; align-items: center; gap: 14px; font: 800 clamp(23px, 3vw, 30px)/1.3 var(--song); }
+.details h2::before {
+  content: ""; width: 4px; height: 15px; margin: 0 7px; background: var(--light);
+  box-shadow: -7px 4px #ef9960, 7px -4px #ffe3ad;
+}
 .label { font-size: 15px; letter-spacing: .08em; color: var(--text-2); }
 .hero { font-size: clamp(68px, 15vw, 172px); font-weight: 700; letter-spacing: -.045em; line-height: 1; margin-top: 18px; }
 .hero small { font-size: .26em; font-weight: 600; letter-spacing: 0; color: var(--text-2); margin-left: .35em; }
@@ -79,10 +84,10 @@ a { color: inherit; text-decoration: none; }
 .seg input:focus, .seg input.on { background: var(--line); }
 
 /* charts */
-.chart { margin-top: 32px; position: relative; }
+.chart { margin-top: 26px; position: relative; }
 .chart svg { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y; }
 .axis text { fill: var(--text-3); font: 12px var(--sans); font-variant-numeric: tabular-nums; }
-.grid line { stroke: var(--line); stroke-width: 1; }
+.grid line { stroke: var(--line); stroke-width: 1; stroke-dasharray: 4 5; }
 .heat-label { fill: var(--text-3); font-size: 12px; }
 .legend { display: flex; flex-wrap: wrap; gap: 10px 26px; margin-top: 20px; font-size: 15px; color: var(--text-2); }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; }
@@ -98,14 +103,16 @@ a { color: inherit; text-decoration: none; }
 .tip i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 7px; }
 
 
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-top: 36px; }
-.tile { background: var(--surface); border-radius: 16px; padding: 20px 22px 22px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 24px 16px; margin-top: 26px; }
+.tile { min-width: 0; overflow-wrap: anywhere; }
 .tile p { font-size: 14px; color: var(--text-2); }
-.tile strong { display: block; font-size: 40px; font-weight: 700; letter-spacing: -.03em; line-height: 1.1; margin-top: 10px; }
+.tile strong { display: block; font-size: clamp(29px, 3.4vw, 36px); font-weight: 650; letter-spacing: -.03em; line-height: 1.1; margin-top: 10px; }
 .tile strong small { font-size: 15px; font-weight: 600; color: var(--text-2); letter-spacing: 0; margin-left: 6px; }
 .tile strong small.before { margin: 0 6px 0 0; }
 .tile em { display: block; font-style: normal; font-size: 14px; color: var(--text-2); margin-top: 8px; font-variant-numeric: tabular-nums; }
-.tile.name strong { font: 600 16px/1.4 var(--mono); letter-spacing: 0; overflow-wrap: anywhere; margin-top: 14px; }
+:is(.chart, .legend) + .tiles { background: var(--surface); padding: 24px; border-radius: 18px; }
+.tile.name { padding-left: 16px; border-left: 2px solid #4a4d74; }
+.tile.name strong { color: var(--light); font: 600 16px/1.4 var(--mono); letter-spacing: 0; overflow-wrap: anywhere; margin-top: 14px; }
 .eras { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 20px; font-size: 15px; color: var(--text-2); }
 .eras span + span::before { content: "→"; margin-right: 22px; color: var(--text-3); }
 .eras span:nth-child(2)::before { content: none; }
@@ -278,12 +285,12 @@ a { color: inherit; text-decoration: none; }
   .side .after, .side .start { align-items: center; }
   /* The receipt above already says these; on a phone go straight to what you can do. */
   .side > .label, .side .hero, .side .sub { display: none; }
-  .details { padding: 8px 20px 96px; gap: 64px; }
-  .details .tiles { grid-template-columns: 1fr 1fr; }
+  .details { padding: 8px 20px 96px; gap: 42px; }
+  .details .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .side .command.ai { flex-direction: column; align-items: stretch; }
   .side .command.ai code { font-size: 15px; overflow-x: auto; }
   .side .command.ai button { align-self: flex-end; }
-  .details .tile:last-child:nth-child(odd) { grid-column: span 2; }
+  .details .tile:not(.name):last-child:nth-child(odd) { grid-column: span 2; }
 }
 @media (max-width: 980px) {
   .home { flex-direction: column; justify-content: center; text-align: center; gap: 28px; padding: 36px 20px; }
@@ -306,8 +313,19 @@ a { color: inherit; text-decoration: none; }
   .actions { gap: 6px; }
   .actions button { font-size: 14px; }
   .deck { width: min(460px, 100%); }
-  .tile { padding: 16px 16px 18px; }
-  .tile strong { font-size: 32px; white-space: nowrap; }
+  :is(.chart, .legend) + .tiles { padding: 18px 14px; }
+  .tile strong { font-size: clamp(23px, 7vw, 32px); }
+  .details .tiles:has(.name) { grid-template-columns: 1fr; gap: 18px; }
+  .tile.name { display: grid; grid-template-columns: 32% 1fr; align-items: baseline; padding-left: 10px; }
+  .tile.name strong { margin: 0; }
+  .tile.name em { grid-column: 2; margin-top: 3px; }
+  .legend { font-size: 13px; gap: 10px 16px; }
+  .axis text, .heat-label { font-size: 23px; }
+  .axis > text:nth-of-type(even) { display: none; }
+  .side .actions, .side .start { margin-top: 0; }
+  .top { gap: 24px; padding-top: 20px; }
+  .deck .tabs { margin-top: 12px; }
+  .deck .tabs button { padding-block: 10px; }
   .tile strong small { font-size: 13px; margin-left: 4px; }
   .seg button, .seg a { padding: 8px 11px; font-size: 14px; }
   .deck .tabs button { padding-inline: 10px; }

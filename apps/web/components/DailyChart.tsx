@@ -7,7 +7,7 @@ import { useT } from './I18n';
 
 const W = 880;
 const H = 340;
-const LEFT = 52;
+const LEFT = 80;
 const RIGHT = 8;
 const TOP = 12;
 const BOTTOM = 30;
