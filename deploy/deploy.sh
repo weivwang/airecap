@@ -36,8 +36,9 @@ if ! /opt/airecap/node/bin/node -v 2>/dev/null | grep -q "^v$NODE_MAJOR\."; then
 fi
 
 [[ -f /etc/airecap.env ]] || printf 'SITE_URL=%s\nDATABASE_URL=file:/var/lib/airecap/reports.db\n' "$SITE" > /etc/airecap.env
-chown -R airecap: /opt/airecap/next
-runuser -u airecap -- env PATH=/opt/airecap/node/bin:/usr/bin:/bin HOME=/opt/airecap SITE_URL="$SITE" \
+mkdir -p /opt/airecap/cache
+chown -R airecap: /opt/airecap/next /opt/airecap/cache
+runuser -u airecap -- env PATH=/opt/airecap/node/bin:/usr/bin:/bin HOME=/opt/airecap/cache SITE_URL="$SITE" \
   NEXT_TELEMETRY_DISABLED=1 DO_NOT_TRACK=1 bash -c '
     set -euo pipefail
     cd /opt/airecap/next
