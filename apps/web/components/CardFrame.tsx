@@ -38,7 +38,7 @@ export function CardFrame({
         {sky}
       </svg>
       <p className="city-top">
-        <span>{view.year} · AI 编程</span>
+        <span>{view.year} · AI 使用年度总结</span>
         {sample && <span>示例</span>}
       </p>
       <h2>{title}</h2>
