@@ -3,10 +3,13 @@
 import type { Persona } from '@insights/persona';
 import { CITY_GROUND, CITY_WIDTH, roofHeight, type Building } from '@/lib/city';
 import { amount, usd } from '@/lib/view';
+import { build } from './build';
 import { CardFrame, LABEL_FONT, WINDOW_LIGHT, type CardProps } from './CardFrame';
 import { useT } from './I18n';
 
 const BEACON = '#ff4a3d';
+/** The skyline goes up from left to right over this long, in ms. */
+const SWEEP = 800;
 /** The tallest building's label sits on whichever side has room. */
 const LABEL_FLIPS_AT = CITY_WIDTH * 0.45;
 
@@ -31,11 +34,11 @@ export function City({ persona, ...card }: CardProps & { persona: Persona }) {
       sky={
         <>
           {city.buildings.map((b) => (
-            <path key={b.x} d={shape(b)} fill={b.color} />
+            <path key={b.x} d={shape(b)} fill={b.color} {...build('grow', (b.x / CITY_WIDTH) * SWEEP)} />
           ))}
-          <path d={city.windows} fill={WINDOW_LIGHT} opacity={0.8} />
+          <path d={city.windows} fill={WINDOW_LIGHT} opacity={0.8} {...build('fade', SWEEP + 300)} />
           {peak && (
-            <>
+            <g {...build('fade', SWEEP + 700)}>
               <line x1={peak.x} x2={peak.x} y1={peak.y - 15} y2={peak.y} stroke={BEACON} strokeWidth={1.4} />
               <circle cx={peak.x} cy={peak.y - 17} r={8} fill={BEACON} opacity={0.25} />
               <circle cx={peak.x} cy={peak.y - 17} r={3.6} fill={BEACON} />
@@ -50,7 +53,7 @@ export function City({ persona, ...card }: CardProps & { persona: Persona }) {
               >
                 {t.card.city.tallest(t.date(peak.date))}
               </text>
-            </>
+            </g>
           )}
         </>
       }

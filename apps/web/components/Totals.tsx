@@ -2,6 +2,7 @@
 
 import { CITY_GROUND, roofHeight, type Building } from '@/lib/city';
 import { ems } from '@/lib/typeset';
+import { build, Count } from './build';
 import { CardFrame, LABEL_FONT, Stats, WINDOW_LIGHT, type CardProps } from './CardFrame';
 import { useT } from './I18n';
 
@@ -39,14 +40,16 @@ export function Totals(card: CardProps) {
       title={t.card.totals.title(view.tokensText)}
       sky={
         <>
+          <g {...build('fade')}>
           <g transform={`translate(0 ${CITY_GROUND}) scale(1 ${BACKDROP}) translate(0 ${-CITY_GROUND})`}>
             {view.city.buildings.map((b) => (
               <path key={b.x} d={shape(b)} fill="#272b66" />
             ))}
             <path d={view.city.windows} fill={WINDOW_LIGHT} opacity={0.5} />
           </g>
+          </g>
           {numbers.map(([value, label], i) => (
-            <g key={label}>
+            <g key={label} {...build('rise', 150 + i * 180)}>
               <text
                 x={COLUMNS[i]}
                 y={NUMBER.base}
@@ -55,7 +58,7 @@ export function Totals(card: CardProps) {
                 fontWeight={800}
                 fill={LAMP}
               >
-                {value}
+                <Count value={value} />
               </text>
               <text x={COLUMNS[i]! + 3} y={NUMBER.base + 28} fontFamily={LABEL_FONT} fontSize={15} fontWeight={600} fill="#c9c7d6">
                 {label}

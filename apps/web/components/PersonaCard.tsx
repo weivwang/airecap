@@ -1,6 +1,7 @@
 import type { Persona } from '@insights/persona';
 import { CITY_GROUND } from '@/lib/city';
 import { PERSONA_LINE, twoLines } from '@/lib/typeset';
+import { build } from './build';
 import { CardFrame, LABEL_FONT, type CardProps } from './CardFrame';
 import { skyline } from './Skyline';
 import { useT } from './I18n';
@@ -41,7 +42,7 @@ export function PersonaCard({ persona, ...card }: CardProps & { persona: Persona
             const x = 250 + (i - (persona.code.length - 1) / 2) * SIGN.step;
             const text = { x, y: SIGN.base, textAnchor: 'middle' as const, fontFamily: LABEL_FONT, fontSize: SIGN.size, fontWeight: 800 };
             return (
-              <g key={i}>
+              <g key={i} {...build('neon', i * 230)}>
                 {/* A wide faint outline stands in for the glow: the image export has no blur. */}
                 <text {...text} fill="none" stroke={LAMP} strokeWidth={22} strokeLinejoin="round" opacity={0.05}>{letter}</text>
                 <text {...text} fill="none" stroke={LAMP} strokeWidth={9} strokeLinejoin="round" opacity={0.1}>{letter}</text>
@@ -80,17 +81,17 @@ export function PersonaCard({ persona, ...card }: CardProps & { persona: Persona
               <g key={floor}>
                 <path d={`M40 ${y - 8}H460`} stroke="#33355b" strokeWidth={2} />
                 {label(0)}
-                {Array.from({ length: PANES }, (_, i) => (
-                  <rect
-                    key={i}
-                    x={FIRST + i * (PANE.width + PANE.gap)}
-                    y={y}
-                    width={PANE.width}
-                    height={PANE.height}
-                    rx={1.5}
-                    fill={(axis.won ? PANES - 1 - i : i) < lit ? LAMP : DARK}
-                  />
-                ))}
+                {Array.from({ length: PANES }, (_, i) => {
+                  const pane = { x: FIRST + i * (PANE.width + PANE.gap), y, width: PANE.width, height: PANE.height, rx: 1.5 };
+                  // Lights come on from the winning side, one pane after the other.
+                  const order = axis.won ? PANES - 1 - i : i;
+                  return (
+                    <g key={i}>
+                      <rect {...pane} fill={DARK} />
+                      {order < lit && <rect {...pane} fill={LAMP} {...build('fade', 1000 + floor * 170 + order * 45)} />}
+                    </g>
+                  );
+                })}
                 <path d={`M${FIRST} ${y + 8}h224`} stroke="#14163a" opacity=".55" strokeWidth={2} />
                 {label(1)}
               </g>

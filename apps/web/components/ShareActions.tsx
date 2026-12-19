@@ -18,7 +18,16 @@ async function cardImage(node: HTMLElement): Promise<Blob> {
   return blob;
 }
 
-export function ShareActions({ card, name }: { card: RefObject<HTMLDivElement | null>; name: string }) {
+export function ShareActions({
+  card,
+  name,
+  before,
+}: {
+  card: RefObject<HTMLDivElement | null>;
+  name: string;
+  /** Called before the card is turned into an image, to bring it to rest. */
+  before?: () => void;
+}) {
   const [state, setState] = useState<{ action: Action; ok: boolean } | null>(null);
 
   async function run(action: Action, work: () => Promise<void>) {
@@ -44,6 +53,7 @@ export function ShareActions({ card, name }: { card: RefObject<HTMLDivElement | 
         onClick={() =>
           run('copy', async () => {
             if (!card.current) throw new Error('no card');
+            before?.();
             // Safari only allows a clipboard write that starts inside the click, so it gets the promise.
             await navigator.clipboard.write([new ClipboardItem({ 'image/png': cardImage(card.current) })]);
           })
@@ -56,6 +66,7 @@ export function ShareActions({ card, name }: { card: RefObject<HTMLDivElement | 
         onClick={() =>
           run('save', async () => {
             if (!card.current) throw new Error('no card');
+            before?.();
             const url = URL.createObjectURL(await cardImage(card.current));
             const a = document.createElement('a');
             a.href = url;

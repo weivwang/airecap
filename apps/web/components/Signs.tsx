@@ -2,6 +2,7 @@ import { BRAND_ICONS } from '@/lib/brand-icons';
 import { CITY_GROUND } from '@/lib/city';
 import type { Subscription } from '@/lib/subscriptions';
 import { usd } from '@/lib/view';
+import { build } from './build';
 import { CardFrame, LABEL_FONT, Stats, type CardProps } from './CardFrame';
 import { skyline } from './Skyline';
 import { useT } from './I18n';
@@ -47,7 +48,7 @@ export function Signs({ subscriptions, ...card }: CardProps & { subscriptions: S
           <path d="M0 522H500V535H0Z" fill="#0a0b1e" />
           <path d="M0 522H500" stroke="#555083" strokeWidth={2} />
           {count > 0 && (
-            <g>
+            <g {...build('grow')}>
               <rect x={POLE - 4} y={top} width={8} height={524 - top} fill={STEEL} />
               <path d={`M248 ${top}V522`} stroke="#7370a6" strokeWidth={1.5} />
               <rect x={238} y={516} width={24} height={9} rx={2} fill="#444780" />
@@ -64,7 +65,7 @@ export function Signs({ subscriptions, ...card }: CardProps & { subscriptions: S
             const width = logo + ems(s.name) * fontSize + padding * 2;
             const x = right ? POLE + ARM : POLE - ARM - width;
             return (
-              <g key={s.id}>
+              <g key={s.id} {...build('pop', 450 + i * 140)}>
                 <line x1={POLE} y1={y + signHeight / 2} x2={right ? x : x + width} y2={y + signHeight / 2} stroke={STEEL} strokeWidth={2} />
                 {/* A wide faint outline stands in for the glow: a blur filter does not survive the image export. */}
                 <rect x={x} y={y} width={width} height={signHeight} rx={signHeight * 0.26} fill="none" stroke={s.color} strokeWidth={fontSize * 0.4} opacity={0.2} />

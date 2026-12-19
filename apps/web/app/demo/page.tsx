@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { Report } from '@/components/Report';
-import { demoReport } from '@/lib/demo';
+import { DEMO_SUBSCRIPTIONS, demoReport } from '@/lib/demo';
 import { requestMessages } from '@/lib/locale';
 import { reportProps } from '@/lib/report-page';
 
@@ -11,5 +11,5 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function DemoPage() {
   const props = await reportProps(demoReport(), await requestMessages());
-  return <Report {...props} subscriptions={['claude', 'chatgpt', 'cursor', 'kimi', 'doubao']} />;
+  return <Report {...props} subscriptions={DEMO_SUBSCRIPTIONS} />;
 }

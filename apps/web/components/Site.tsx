@@ -1,4 +1,5 @@
 import { CITY_GROUND, seeded } from '@/lib/city';
+import { build } from './build';
 import { CardFrame, Stats, WINDOW_LIGHT, type CardProps } from './CardFrame';
 import { useT } from './I18n';
 
@@ -41,7 +42,7 @@ export function Site(card: CardProps) {
               }
             }
             return (
-              <g key={`b${i}`}>
+              <g key={`b${i}`} {...build('grow', i * 70)}>
                 <rect x={x} y={CITY_GROUND - height} width={46} height={height} fill="#14163a" />
                 {/* Bare columns: the top floor is not built yet. */}
                 {[4, 17, 30, 42].map((dx) => (
@@ -54,7 +55,7 @@ export function Site(card: CardProps) {
           {cranes.map((c, i) => {
             const hook = c.x + c.reach * c.at;
             return (
-              <g key={`c${i}`} stroke={STEEL} strokeLinecap="round" fill="none">
+              <g key={`c${i}`} stroke={STEEL} strokeLinecap="round" fill="none" {...build('grow', 350 + i * 130)}>
                 <line x1={c.x} y1={CITY_GROUND} x2={c.x} y2={c.top - 16} strokeWidth={3} />
                 <line x1={c.x + c.tail} y1={c.top} x2={c.x + c.reach} y2={c.top} strokeWidth={2.4} />
                 <line x1={c.x} y1={c.top - 16} x2={c.x + c.reach * 0.8} y2={c.top} strokeWidth={1} />

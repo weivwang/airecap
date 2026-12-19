@@ -38,6 +38,7 @@ export const en: Messages = {
     head: 'AI YEAR IN REVIEW',
     sample: 'Sample',
     qr: 'Build yours',
+    autoplay: ['Play slideshow', 'Pause slideshow'],
     tabs: { city: 'Year', totals: 'Usage', rank: 'Models', lights: 'Hours', street: 'Months', site: 'Agents', books: 'Output', signs: 'Plans', persona: 'Type' },
     city: {
       title: (scale) => [`The ${{ village: 'block', town: 'town', city: 'city' }[scale]} I built`, 'this year.'],

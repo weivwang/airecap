@@ -1,4 +1,5 @@
 import { CITY_GROUND } from '@/lib/city';
+import { build } from './build';
 import { CardFrame, LABEL_FONT, Stats, type CardProps } from './CardFrame';
 import { useT } from './I18n';
 
@@ -39,7 +40,7 @@ export function Lights(card: CardProps) {
                 <rect x={370} y={80} width={90} height={90} fill="#fff" />
                 <circle cx={424} cy={112} r={24} fill="#000" />
               </mask>
-              <circle cx={412} cy={122} r={27} fill="#f4e9c1" mask="url(#crescent)" />
+              <circle cx={412} cy={122} r={27} fill="#f4e9c1" mask="url(#crescent)" {...build('fade')} />
             </>
           )}
           <rect x={LEFT} y={TOP} width={WIDTH} height={CITY_GROUND - TOP} fill="#14163a" />
@@ -62,6 +63,7 @@ export function Lights(card: CardProps) {
                       height={PANE.height}
                       rx={1.5}
                       fill={LAMP}
+                      {...build('fade', 150 + h * 38 + d * 24)}
                       opacity={Math.round((0.08 + 0.92 * (v / max) ** CONTRAST) * 100) / 100}
                     />
                   )}

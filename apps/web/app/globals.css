@@ -30,13 +30,26 @@ a { color: inherit; text-decoration: none; }
 }
 .deck { flex: none; width: min(460px, 100%); }
 /* The share cards side by side: one fills the strip, a swipe brings the next. */
-.strip { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; border-radius: 28px; }
-.strip::-webkit-scrollbar { display: none; }
-.strip > div { flex: 0 0 100%; scroll-snap-align: center; }
+/* The share cards as a deck of slides, one on top of the other: only the one in view shows. */
+.strip { display: grid; border-radius: 28px; touch-action: pan-y; cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; }
+.strip > div { grid-area: 1 / 1; visibility: hidden; }
+.strip > .on { visibility: visible; }
 .strip .card { width: 100%; }
-.deck .tabs { position: relative; display: flex; width: max-content; max-width: 100%; margin: 16px auto 0; overflow-x: auto; scrollbar-width: none; }
+.deck .turn { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 16px; }
+.deck .tabs { position: relative; display: flex; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+/* Auto-play: a play triangle, two bars while it runs. */
+.deck .auto {
+  flex: none; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); cursor: pointer;
+  display: grid; place-items: center; color: var(--text-2); transition: color .2s, border-color .2s;
+}
+.deck .auto:hover, .deck .auto.on { color: var(--light); border-color: #55587c; }
+.deck .auto::before { content: ""; width: 12px; height: 12px; background: currentColor; clip-path: polygon(15% 0, 100% 50%, 15% 100%); }
+.deck .auto.on::before { clip-path: polygon(8% 0, 38% 0, 38% 100%, 8% 100%, 8% 0, 62% 0, 92% 0, 92% 100%, 62% 100%, 62% 0); }
 .deck .tabs::-webkit-scrollbar { display: none; }
-.deck .tabs button { padding-inline: 10px; }
+.deck .tabs button { position: relative; padding-inline: 10px; transition: color .3s; }
+/* The lit pill slides to the tab of the card in view. */
+.deck .tabs i { position: absolute; left: 0; top: 3px; bottom: 3px; border-radius: 999px; background: var(--light); transition: transform .5s cubic-bezier(.22, 1, .36, 1), width .5s cubic-bezier(.22, 1, .36, 1); }
+.deck .tabs i ~ button[aria-pressed="true"] { background: none; }
 /* The uploader's own choices for the card above. */
 .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 18px; }
 .chips button {
@@ -223,17 +236,39 @@ a { color: inherit; text-decoration: none; }
 
 /* ── home ────────────────────────────────────────────────────────────── */
 .home {
-  min-height: calc(100svh - 64px); width: min(1080px, 100%); margin: 0 auto; padding: 56px 28px;
-  display: flex; align-items: center; justify-content: space-between; gap: 56px;
+  min-height: calc(100svh - 64px); display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: clamp(16px, 3svh, 36px); padding: 0 0 20px; text-align: center; overflow: hidden;
 }
-.home .pitch { flex: 1; min-width: 0; }
-.home h1 { font-size: clamp(34px, 4.8vw, 60px); font-weight: 700; letter-spacing: -.04em; line-height: 1.16; margin-bottom: 36px; }
+.home .pitch { width: min(560px, 100%); padding: 0 20px; display: flex; flex-direction: column; align-items: center; }
+.home h1 { font-size: clamp(34px, 4.8vw, 56px); font-weight: 700; letter-spacing: -.04em; line-height: 1.16; margin-bottom: clamp(20px, 3.4svh, 34px); }
 .home .sub { font-size: 15px; margin: 18px 0 22px; }
-.home > a { flex: none; width: min(430px, 100%); transition: transform .2s; }
-.home > a:hover { transform: translateY(-4px) rotate(-.6deg); }
 .home h1 span, .command.ai code span { color: var(--light); }
-.home .card, .strip, .pk { box-shadow: 0 0 0 1px #ffffff1c, 0 24px 64px #0005; }
-.home .card { width: 100%; }
+.strip, .pk { box-shadow: 0 0 0 1px #ffffff1c, 0 24px 64px #0005; }
+
+/* The sample cards as a strip of film, seen at an angle: it runs off both edges of the page,
+   and the frame in the gate, mid-page, is the lit one. */
+.film {
+  --frame: clamp(170px, 22svh, 236px); --gap: calc(var(--frame) * .07); --holes: calc(var(--frame) * .1);
+  display: block; width: 100%; padding: calc(var(--frame) * .22) 0 calc(var(--frame) * .12); perspective: 1400px; perspective-origin: 50% 50%;
+  -webkit-mask: linear-gradient(90deg, #0000, #000 16%, #000 84%, #0000); mask: linear-gradient(90deg, #0000, #000 16%, #000 84%, #0000);
+}
+.reel {
+  display: flex; gap: var(--gap); width: max-content; padding: var(--holes) 0; background: #04050d;
+  margin-left: 50%; transform-origin: 0 50%;
+  /* The frame in the gate sits mid-page; the tilt turns the strip towards the viewer on the left. */
+  transform: rotateZ(-4deg) rotateY(-17deg) translateX(calc((var(--gate) + .5) * (var(--frame) + var(--gap)) * -1 + var(--gap) / 2));
+  transition: transform 1.1s cubic-bezier(.65, 0, .25, 1);
+  /* Sprocket holes along both edges. */
+  background-image:
+    repeating-linear-gradient(90deg, #ffffff2e 0 calc(var(--holes) * .52), #0000 0 calc(var(--holes) * 1.06)),
+    repeating-linear-gradient(90deg, #ffffff2e 0 calc(var(--holes) * .52), #0000 0 calc(var(--holes) * 1.06));
+  background-size: 100% calc(var(--holes) * .36); background-repeat: no-repeat;
+  background-position: 0 calc(var(--holes) * .32), 0 calc(100% - var(--holes) * .32);
+}
+.frame { position: relative; flex: none; width: var(--frame); border-radius: calc(var(--frame) * .035); overflow: hidden; }
+.frame .card { width: 100%; }
+.frame::after { content: ""; position: absolute; inset: 0; background: #04050d; opacity: .45; transition: opacity 1.1s; }
+.frame.lit::after { opacity: 0; }
 .home .mine { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); }
 .home .mine::after { content: ""; width: 7px; height: 7px; border: solid var(--light); border-width: 2px 2px 0 0; transform: rotate(45deg); }
 .start:has(.seg) {
@@ -291,11 +326,7 @@ a { color: inherit; text-decoration: none; }
   .side .command.ai button { align-self: flex-end; }
   .details .tile:not(.name):last-child:nth-child(odd) { grid-column: span 2; }
 }
-@media (max-width: 980px) {
-  .home { flex-direction: column; justify-content: center; text-align: center; gap: 28px; padding: 36px 20px; }
-  .home .pitch { flex: none; display: flex; flex-direction: column; align-items: center; }
-  .start { align-items: center; }
-}
+.home .start { align-items: center; }
 @media (max-width: 560px) {
   .report section { padding: 56px 20px; }
   .home h1 { margin-bottom: 22px; font-size: 9.3vw; }
@@ -323,7 +354,7 @@ a { color: inherit; text-decoration: none; }
   .axis > text:nth-of-type(even) { display: none; }
   .side .actions, .side .start { margin-top: 0; }
   .top { gap: 24px; padding-top: 20px; }
-  .deck .tabs { margin-top: 12px; }
+  .deck .turn { margin-top: 12px; }
   .deck .tabs button { padding-block: 10px; }
   .tile strong small { font-size: 13px; margin-left: 4px; }
   .seg button, .seg a { padding: 8px 11px; font-size: 14px; }
@@ -331,3 +362,68 @@ a { color: inherit; text-decoration: none; }
   .seg input { width: 4.8em; padding: 8px 10px; font-size: 14px; }
   .actions button { padding: 12px; min-width: 0; }
 }
+
+
+/* ── the deck pinned: scrolling the page turns the slides ─────────────── */
+/* With room for the whole card, the top of the report holds still for one stretch of scrolling
+   per slide; the script reads how far the page has gone and brings that slide up. */
+@media (min-width: 901px) and (min-height: 620px) {
+  .track { height: calc(100svh + (var(--slides) - 1) * 62svh); }
+  .track > .top { position: sticky; top: 0; height: 100svh; padding-block: 28px; }
+  /* The card is as large as fits above the tabs. */
+  .track .deck { width: min(460px, 100%, (100svh - 124px) * .75); }
+  /* All the tabs and the play button in one row, a little wider than the card. */
+  .track .turn { margin-inline: -36px; }
+}
+
+/* ── motion: slides that turn, and cards that build ──────────────────── */
+/* A card's parts carry `.in` marks that do nothing at rest. They animate only inside `.play`,
+   which the page puts on a slide while it arrives and takes off when the build is over. */
+@media (prefers-reduced-motion: no-preference) {
+  .strip > .on { animation: slide-in .7s cubic-bezier(.22, 1, .36, 1) 90ms both; }
+  .strip > .was { animation: slide-out .26s ease-in both; }
+
+  .play .in {
+    animation: var(--in, in-fade) var(--t, .8s) cubic-bezier(.22, 1, .36, 1) both;
+    animation-delay: calc(var(--at, 500ms) + var(--d, 0ms));
+  }
+  .play .in.grow { --in: in-grow; --t: .9s; transform-box: fill-box; transform-origin: 50% 100%; }
+  .play .in.rise { --in: in-rise; }
+  .play .in.drop { --in: in-drop; --t: .6s; }
+  .play .in.pop { --in: in-pop; --t: .6s; transform-box: fill-box; transform-origin: 50% 50%; }
+  .play .in.neon { --in: in-neon; --t: .9s; animation-timing-function: linear; }
+
+  /* What every card has: the line at the top, the headline line by line, the stars, the ground. */
+  .play .city-top, .play .city-qr { animation: in-fade .8s ease both; }
+  .play .city-qr { animation-delay: 1.5s; }
+  .play .sky > circle { animation: in-fade 1.2s ease both; }
+  /* The headline is written out: each line is uncovered from its first character to its last. */
+  .play .city h2 > span {
+    display: block; -webkit-mask: linear-gradient(90deg, #000 45%, #0000 55%) 0 0 / 300% 100%; mask: linear-gradient(90deg, #000 45%, #0000 55%) 0 0 / 300% 100%;
+    animation: in-rise .9s cubic-bezier(.22, 1, .36, 1) both, in-wipe 1.2s cubic-bezier(.3, 0, .3, 1) both;
+    animation-delay: calc(220ms + var(--n, 0) * 260ms);
+  }
+  .play .ground :is(li, .stats > div, p) { animation: in-rise .8s cubic-bezier(.22, 1, .36, 1) both; animation-delay: calc(1300ms + var(--n, 0) * 90ms); }
+  .play :is(h2 > span, .ground li, .stats > div, .ground p):nth-child(2) { --n: 1; }
+  .play :is(h2 > span, .ground li, .stats > div, .ground p):nth-child(3) { --n: 2; }
+  .play :is(.ground li, .stats > div):nth-child(4) { --n: 3; }
+  .play :is(.ground li, .stats > div):nth-child(n + 5) { --n: 4; }
+
+  /* The numbers beside the deck arrive with the page. */
+  .side > * { animation: in-rise .9s cubic-bezier(.22, 1, .36, 1) both; }
+  .side > :nth-child(2) { animation-delay: .1s; }
+  .side > :nth-child(3) { animation-delay: .2s; }
+  .side > :nth-child(n + 4) { animation-delay: .3s; }
+}
+@keyframes slide-in { from { opacity: 0; transform: translateX(calc(var(--dir, 1) * 7%)) scale(.97); } }
+@keyframes slide-out {
+  from { visibility: visible; opacity: 1; }
+  to { visibility: hidden; opacity: 0; transform: translateX(calc(var(--dir, 1) * -7%)) scale(.97); }
+}
+@keyframes in-wipe { from { -webkit-mask-position: 100% 0; mask-position: 100% 0; } }
+@keyframes in-fade { from { opacity: 0; } }
+@keyframes in-grow { from { transform: scaleY(0); } }
+@keyframes in-rise { from { opacity: 0; transform: translateY(calc(var(--u, 1px) * 14)); } }
+@keyframes in-drop { from { opacity: 0; transform: translateY(-46px); } }
+@keyframes in-pop { from { opacity: 0; transform: scale(.72); } }
+@keyframes in-neon { 0% { opacity: 0; } 18% { opacity: 1; } 30% { opacity: .15; } 46% { opacity: .9; } 58% { opacity: .35; } 74%, 100% { opacity: 1; } }

@@ -44,6 +44,9 @@ const MIX: { tool: string; share: number; now: Model; replaced?: Model & { in: n
   { tool: 'kimi', share: 0.07, now: { model: 'k3.1-pro', perMillion: 0.2 } },
 ];
 
+/** The subscriptions the sample report's owner ticked. */
+export const DEMO_SUBSCRIPTIONS = ['claude', 'chatgpt', 'cursor', 'kimi', 'doubao'];
+
 export function demoReport(): UsageReport {
   const random = seeded(2026);
   const rows: UsageRow[] = [];

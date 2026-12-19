@@ -51,6 +51,8 @@ export const zh = {
     head: 'AI 使用年度总结',
     sample: '示例',
     qr: '也来盖一座',
+    /** The button that turns the slides by itself: what it does while off, and while on. */
+    autoplay: ['自动翻页', '暂停自动翻页'],
     tabs: { city: '全年', totals: '用量', rank: '最爱', lights: '作息', street: '每月', site: '并行', books: '产出', signs: '订阅', persona: '人格' },
     city: {
       title: (scale: 'village' | 'town' | 'city') => ['这是我今年', `盖的${{ village: '楼', town: '小镇', city: '城' }[scale]}。`],

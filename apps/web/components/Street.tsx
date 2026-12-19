@@ -1,4 +1,5 @@
 import { CITY_GROUND } from '@/lib/city';
+import { build } from './build';
 import { CardFrame, LABEL_FONT, WINDOW_LIGHT, type CardProps } from './CardFrame';
 import { useT } from './I18n';
 
@@ -58,9 +59,11 @@ export function Street(card: CardProps) {
             }
             return (
               <g key={i}>
-                <path d={`M${x} ${FLOOR}V${eaves}L${x + HOUSE / 2} ${eaves - ROOF}L${x + HOUSE} ${eaves}V${FLOOR}z`} fill={m.color} />
-                {panes}
-                <rect x={x + 11} y={FLOOR - 12} width={8} height={12} fill="#0d0e24" opacity={0.55} />
+                <g {...build('grow', i * 75)}>
+                  <path d={`M${x} ${FLOOR}V${eaves}L${x + HOUSE / 2} ${eaves - ROOF}L${x + HOUSE} ${eaves}V${FLOOR}z`} fill={m.color} />
+                  {panes}
+                  <rect x={x + 11} y={FLOOR - 12} width={8} height={12} fill="#0d0e24" opacity={0.55} />
+                </g>
                 {label}
               </g>
             );

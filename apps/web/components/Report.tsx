@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react';
+import { flushSync } from 'react-dom';
 import type { Insights } from '@insights/derive';
 import { persona as pickPersona } from '@insights/persona';
 import { claim } from '@/lib/mine';
@@ -10,6 +11,7 @@ import { GetStarted, type Start } from './GetStarted';
 import { DailyChart } from './DailyChart';
 import { Heat } from './Heat';
 import { useT } from './I18n';
+import { Play } from './build';
 import { Lights } from './Lights';
 import { Books } from './Books';
 import { City } from './City';
@@ -23,6 +25,12 @@ import { Signs } from './Signs';
 import { MIN_CREW, Site } from './Site';
 import { MIN_MONTHS, Street } from './Street';
 
+/** How long a card takes to build once its slide is up; after it the card rests. */
+const BUILD_MS = 3600;
+/** With auto-play on, how long a finished card stays up before the next. */
+const READ_MS = 1800;
+/** A sideways drag this long, in px, turns the slide. */
+const SWIPE = 40;
 /** How long the page keeps saying that a change was not saved. */
 const FEEDBACK_MS = 1800;
 
@@ -84,7 +92,7 @@ export function Report({
 
   const r = view.rhythm;
 
-  // The share cards, side by side in a strip the viewer swipes through; each can be saved on its own.
+  // The share cards, a deck the viewer pages through like slides; each can be saved on its own.
   const share = { view, qr, sample };
   const cards: { key: string; label: string; draw: (ref: Ref<HTMLDivElement>) => ReactNode }[] = [
     { key: 'city', label: t.card.tabs.city, draw: (ref) => <City ref={ref} persona={persona} {...share} /> },
@@ -96,6 +104,12 @@ export function Report({
     ...(view.written ? [{ key: 'books', label: t.card.tabs.books, draw: (ref: Ref<HTMLDivElement>) => <Books ref={ref} {...share} /> }] : []),
   ];
   const [shown, setShown] = useState(0);
+  /** The slide that just left, and which way the deck moved: 1 forwards, -1 back. */
+  const [left, setLeft] = useState<number | null>(null);
+  const [dir, setDir] = useState(1);
+  /** The build the slide in view is playing; 0 once it rests. The first card builds on arrival. */
+  const [run, setRun] = useState(1);
+  const runs = useRef(1);
 
   // The uploader ticks their subscriptions under the card and watches the signs light up.
   const [ownerKey, setOwnerKey] = useState<string | null>(null);
@@ -129,26 +143,99 @@ export function Report({
   // The deck ends on the verdict. Two of its four letters come from the timing.
   if (r) cards.push({ key: 'persona', label: t.card.tabs.persona, draw: (ref) => <PersonaCard ref={ref} persona={persona} {...share} /> });
 
-  const strip = useRef<HTMLDivElement>(null);
   const tabs = useRef<HTMLDivElement>(null);
   const drawn = useRef<(HTMLDivElement | null)[]>([]);
   /** The card in view: the one the buttons copy and save. */
   const card = useRef<HTMLDivElement | null>(null);
+  /** Where the lit pill sits under the tab of the card in view. */
+  const [pill, setPill] = useState<{ left: number; width: number } | null>(null);
   useEffect(() => {
     card.current = drawn.current[shown] ?? null;
-    // When the tabs do not all fit they scroll: keep the one for the card in view, and the
-    // tab either side of it, whole.
     const row = tabs.current;
     if (!row) return;
-    const first = row.children[Math.max(0, shown - 1)] as HTMLElement | undefined;
-    const last = row.children[Math.min(row.children.length - 1, shown + 1)] as HTMLElement | undefined;
+    const buttons = row.querySelectorAll('button');
+    const active = buttons[shown];
+    if (active) setPill({ left: active.offsetLeft, width: active.offsetWidth });
+    // When the tabs do not all fit they scroll: keep the one for the card in view, and the
+    // tab either side of it, whole.
+    const first = buttons[Math.max(0, shown - 1)];
+    const last = buttons[Math.min(buttons.length - 1, shown + 1)];
     if (!first || !last) return;
     const from = shown === 0 ? 0 : first.offsetLeft;
-    const to = shown === row.children.length - 1 ? row.scrollWidth : last.offsetLeft + last.offsetWidth;
+    const to = shown === buttons.length - 1 ? row.scrollWidth : last.offsetLeft + last.offsetWidth;
     if (from < row.scrollLeft) row.scrollTo({ left: from, behavior: 'smooth' });
     else if (to > row.scrollLeft + row.clientWidth) row.scrollTo({ left: to - row.clientWidth, behavior: 'smooth' });
-  }, [shown]);
-  const show = (i: number) => strip.current?.scrollTo({ left: i * strip.current.clientWidth, behavior: 'smooth' });
+  }, [shown, cards.length, t.locale]);
+
+  const count = cards.length;
+  const current = useRef(0);
+  /** Brings slide `i` up and starts its build. */
+  const turn = useCallback((i: number) => {
+    const was = current.current;
+    if (i < 0 || i >= count || i === was) return;
+    current.current = i;
+    setDir(i > was ? 1 : -1);
+    setLeft(was);
+    setShown(i);
+    setRun(++runs.current);
+  }, [count]);
+
+  // On a screen with room, the deck stays put while the page scrolls under it, and the scroll
+  // turns the slides: the page is taller by one stretch per slide after the first.
+  const track = useRef<HTMLDivElement>(null);
+  const stretch = useCallback(() => {
+    const el = track.current;
+    if (!el || count < 2) return null;
+    const extra = el.offsetHeight - window.innerHeight;
+    return extra > 8 ? { top: el.getBoundingClientRect().top + window.scrollY, step: extra / (count - 1) } : null;
+  }, [count]);
+  useEffect(() => {
+    const onScroll = () => {
+      const s = stretch();
+      if (s) turn(Math.min(count - 1, Math.max(0, Math.round((window.scrollY - s.top) / s.step))));
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [count, stretch, turn]);
+  /** Turns to slide `i` from a tab, a key, a tap or a swipe, and moves the page to where that slide lives. */
+  const show = useCallback((i: number) => {
+    if (i < 0 || i >= count) return;
+    turn(i);
+    const s = stretch();
+    // The deck does not move while it is pinned, so the jump itself is not seen.
+    if (s) window.scrollTo({ top: s.top + i * s.step, behavior: 'instant' });
+  }, [count, stretch, turn]);
+
+  // Auto-play turns the slides by itself, each once its build has had time to be read.
+  const [auto, setAuto] = useState(false);
+  useEffect(() => {
+    if (!auto || run) return;
+    if (shown >= count - 1) return setAuto(false);
+    const timer = setTimeout(() => show(shown + 1), READ_MS);
+    return () => clearTimeout(timer);
+  }, [auto, run, shown, count, show]);
+  // A build is over when its time is up: the card then holds no animation, which is what a saved image needs.
+  useEffect(() => {
+    if (!run) return;
+    const timer = setTimeout(() => setRun(0), BUILD_MS);
+    return () => clearTimeout(timer);
+  }, [run]);
+  /** Finishes the build at once, for a save or copy made while the card is still arriving. */
+  const settle = () => flushSync(() => setRun(0));
+
+  // Left and right arrows turn the slides, as in any deck.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement).closest?.('input, textarea, [contenteditable]')) return;
+      if (e.key === 'ArrowRight') show(shown + 1);
+      else if (e.key === 'ArrowLeft') show(shown - 1);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [show, shown]);
+  /** Where a finger went down on the deck. */
+  const touch = useRef<{ x: number; y: number } | null>(null);
 
   // A dollar amount carries its own sign; a bare token count needs the word.
   const tokenUnit = priced ? undefined : t.tokenWord;
@@ -156,22 +243,53 @@ export function Report({
   return (
     <main className="sheet">
       {/* The card and what to do with it come first; everything else is detail below. */}
+      <div className="track" ref={track} style={{ '--slides': count } as CSSProperties}>
       <section className="top">
         <div className="deck">
           <div
             className="strip"
-            ref={strip}
-            onScroll={(e) => setShown(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
+            style={{ '--dir': dir } as CSSProperties}
+            // A tap on the right half of the card turns to the next one, on the left half to the one before.
+            onClick={(e) => {
+              const box = e.currentTarget.getBoundingClientRect();
+              show(shown + (e.clientX - box.left > box.width / 2 ? 1 : -1));
+            }}
+            onTouchStart={(e) => { touch.current = { x: e.touches[0]!.clientX, y: e.touches[0]!.clientY }; }}
+            onTouchEnd={(e) => {
+              const from = touch.current;
+              touch.current = null;
+              if (!from) return;
+              const dx = e.changedTouches[0]!.clientX - from.x;
+              const dy = e.changedTouches[0]!.clientY - from.y;
+              if (Math.abs(dx) > SWIPE && Math.abs(dx) > Math.abs(dy) * 1.5) show(shown + (dx < 0 ? 1 : -1));
+            }}
           >
             {cards.map((c, i) => (
-              <div key={c.key}>{c.draw((el) => { drawn.current[i] = el; })}</div>
+              <div
+                key={c.key}
+                className={i === shown ? (run ? 'on play' : 'on') : i === left ? 'was' : undefined}
+                aria-hidden={i !== shown}
+              >
+                <Play.Provider value={i === shown ? run : 0}>{c.draw((el) => { drawn.current[i] = el; })}</Play.Provider>
+              </div>
             ))}
           </div>
           {cards.length > 1 && (
-            <div className="seg tabs" ref={tabs}>
-              {cards.map((c, i) => (
-                <button key={c.key} type="button" aria-pressed={i === shown} onClick={() => show(i)}>{c.label}</button>
-              ))}
+            <div className="turn">
+              <div className="seg tabs" ref={tabs}>
+                {pill && <i style={{ width: pill.width, transform: `translateX(${pill.left}px)` }} />}
+                {cards.map((c, i) => (
+                  <button key={c.key} type="button" aria-pressed={i === shown} onClick={() => { setAuto(false); show(i); }}>{c.label}</button>
+                ))}
+              </div>
+              <button
+                type="button"
+                className={auto ? 'auto on' : 'auto'}
+                aria-label={t.card.autoplay[auto ? 1 : 0]}
+                title={t.card.autoplay[auto ? 1 : 0]}
+                // From the last slide, auto-play starts over.
+                onClick={() => { if (!auto && shown >= count - 1) show(0); setAuto(!auto); }}
+              />
             </div>
           )}
           {ownerKey && cards[shown]?.key === 'signs' && (
@@ -197,12 +315,13 @@ export function Report({
             <GetStarted start={start} />
           ) : (
             <>
-              <ShareActions card={card} name={`xiaopiao-${view.year}-${cards[shown]?.key ?? 'city'}`} />
+              <ShareActions card={card} before={settle} name={`xiaopiao-${view.year}-${cards[shown]?.key ?? 'city'}`} />
               <ReportFooter id={id} standing={standing} />
             </>
           )}
         </div>
       </section>
+      </div>
 
       <section className="details">
         <div>

@@ -1,4 +1,5 @@
 import { CITY_GROUND, seeded } from '@/lib/city';
+import { build } from './build';
 import { CardFrame, LABEL_FONT, WINDOW_LIGHT, type CardProps } from './CardFrame';
 import { useT } from './I18n';
 
@@ -30,6 +31,8 @@ export function Rank(card: CardProps) {
         const m = ranking[rank]!;
         const x = left + slot * (TOWER + GAP);
         const top = CITY_GROUND - MIN_HEIGHT - EXTRA_HEIGHT * Math.sqrt(m.ratio);
+        // The winner goes up last.
+        const at = (ranking.length - 1 - rank) * 150;
         const panes = [];
         for (let y = top + 10; y < CITY_GROUND - 10; y += 13) {
           for (let col = 0; col < 4; col++) {
@@ -38,9 +41,10 @@ export function Rank(card: CardProps) {
         }
         return (
           <g key={m.model}>
-            <rect x={x} y={top} width={TOWER} height={CITY_GROUND - top} fill={m.color} />
-            {panes}
+            <rect x={x} y={top} width={TOWER} height={CITY_GROUND - top} fill={m.color} {...build('grow', at)} />
+            <g {...build('fade', at + 450)}>{panes}</g>
             <text
+              {...build('pop', at + 550)}
               x={x + TOWER / 2}
               y={top - 10}
               textAnchor="middle"

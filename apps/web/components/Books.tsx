@@ -1,4 +1,5 @@
 import { CITY_GROUND, seeded } from '@/lib/city';
+import { build } from './build';
 import { CardFrame, Stats, type CardProps } from './CardFrame';
 import { useT } from './I18n';
 
@@ -27,7 +28,7 @@ export function Books(card: CardProps) {
     const cover = COVERS[Math.floor(random() * COVERS.length)]!;
     y -= height + 1;
     books.push(
-      <g key={i}>
+      <g key={i} {...build('drop', i * 65)}>
         <rect x={x} y={y} width={width} height={height} rx={2} fill={cover} />
         {/* The page block shows at one end; a band crosses the spine near the other. */}
         <rect x={x + width - 7} y={y + 2} width={5} height={height - 4} fill="#fff" opacity={0.75} />
