@@ -73,6 +73,7 @@ export function Site(card: CardProps) {
     >
       <Stats
         items={[
+          [t.items(card.view.agents), t.card.site.agents],
           r.subagents && [t.items(r.subagents), t.card.site.subagents],
           r.longest && [t.hours(r.longest), t.card.site.longest],
         ]}

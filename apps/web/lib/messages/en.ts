@@ -1,6 +1,9 @@
 import { enBig, enDate, enMonth } from '@insights/format';
 import type { Messages } from './zh';
 
+const round = (n: number) => (n >= 100 ? Math.round(n).toLocaleString('en-US') : String(Math.round(n * 10) / 10));
+const EARTH_KM = 40_075;
+const MILES_PER_KM = 0.621;
 const count = (n: number) => {
   const big = enBig(n);
   return `${big.value}${big.unit}`;
@@ -47,7 +50,12 @@ export const en: Messages = {
       line: (persona, days, worth) => `${persona} · ${many(days, 'active day')} · ${worth}`,
       worth: (usd) => `${usd} at API prices`,
     },
-    totals: { title: (tokens) => ['This year I burned', `${tokens}.`] },
+    totals: {
+      title: (tokens) => ['This year I burned', `${tokens}.`],
+      sessions: 'Sessions',
+      line: (km) => (km >= EARTH_KM ? { n: round(km / EARTH_KM), unit: round(km / EARTH_KM) === '1' ? 'lap' : 'laps', label: 'around Earth, in one line', laps: true } : { n: round(km * MILES_PER_KM), unit: 'mi', label: 'as one line of text', laps: false }),
+      power: (kwh, evKm) => ({ about: '~', n: round(kwh), unit: 'kWh', label: `about ${round(evKm * MILES_PER_KM)} mi in an EV`, ev: { n: round(evKm * MILES_PER_KM), unit: 'miles' } }),
+    },
     rank: { title: (model) => ['Favorite this year', model] },
     lights: {
       nights: (n) => [`${many(n, 'late night')},`, 'lights still on.'],
@@ -63,20 +71,22 @@ export const en: Messages = {
     },
     site: {
       title: (n) => [`Up to ${many(n, 'agent')}`, 'working at once.'],
-      subagents: 'Subagents spawned',
+      agents: 'Agents sent out',
+      subagents: 'Of those, subagents',
       longest: 'Longest session',
     },
     books: {
       title: (n, whole) => [whole ? 'AI wrote the 7' : 'AI wrote the first', whole ? 'Harry Potter books' : 'Harry Potter book', n === '1' ? 'about once.' : `about ${n} times over.`],
       written: 'Tokens written',
-      read: 'Read per 1 written',
-      cache: 'Cache hit rate',
+      read: (n) => [`${n} pages`, 'Read per page written'],
+      time: (minutes) => (minutes >= 525_600 ? `${round(minutes / 525_600)} years` : minutes >= 1440 ? `${round(minutes / 1440)} days` : `${round(minutes / 60)} hours`),
+      readTime: 'Nonstop reading',
     },
     signs: {
       title: (n) => (n ? ['This year I paid for', `${many(n, 'AI plan')}.`] : ['This year I paid for', 'no AI plans.']),
       worth: 'At API prices',
       active: (days) => [String(days), 'Active days'],
-      pick: 'My AI subscriptions',
+      pick: 'Pick the AI plans you paid for this year',
       unsaved: 'Not saved. Try again.',
     },
     persona: {
@@ -112,14 +122,26 @@ export const en: Messages = {
     streak: 'Longest streak',
     boss: 'Playing boss',
     parallel: 'Peak parallel',
-    subagents: 'Subagents spawned',
+    agents: 'Agents sent out',
+    subagents: 'Of those, subagents',
     totalTime: 'Total time',
     longest: 'Longest session',
     work: 'What AI did',
     wrote: 'AI wrote',
     books: (n, whole) => `about ${n}× ${whole ? 'the whole Harry Potter series' : 'the first Harry Potter book'}`,
-    read: 'Read per token written',
+    read: 'Pages read per page written',
+    pages: 'pages',
+    readTime: 'To read what AI wrote, nonstop',
     cache: 'Cache hit rate',
+    convert: 'Put another way',
+    laps: 'In one line of text, around Earth',
+    lineLength: 'In one line of text',
+    lineBasis: '4 characters per token, 2 mm per character',
+    power: 'Estimated electricity',
+    kwh: 'kWh',
+    powerBasis: 'A rough estimate, not a measurement; it varies a lot by model. Per 1,000 tokens: 0.6 Wh written, 0.2 Wh read, 0.02 Wh read from cache',
+    ev: 'Enough to drive an EV',
+    evBasis: 'At about 4.1 miles per kWh',
     heatLabel: 'Usage by hour of the week',
     heatAt: (weekday, hour) => `${weekday} ${clock(hour)}`,
     replies: 'Replies',

@@ -45,8 +45,8 @@ export function Books(card: CardProps) {
       <Stats
         items={[
           [view.outputCount, t.card.books.written],
-          view.readPerWrite && [t.items(view.readPerWrite), t.card.books.read],
-          view.cacheHit && [view.cacheHit, t.card.books.cache],
+          view.readPerWrite && t.card.books.read(view.readPerWrite),
+          view.readTime && [view.readTime, t.card.books.readTime],
         ]}
       />
     </CardFrame>

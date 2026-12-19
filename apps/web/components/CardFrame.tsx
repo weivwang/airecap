@@ -17,7 +17,7 @@ export interface CardProps {
 }
 
 // Colour and font are attributes, not CSS: the image export drops CSS rules on SVG text.
-export const LABEL_FONT = '-apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif';
+export const LABEL_FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif';
 export const WINDOW_LIGHT = '#fff6c9';
 
 /** The headline's size and the width it has, in card units. */

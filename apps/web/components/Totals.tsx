@@ -12,6 +12,8 @@ const NUMBER = { size: 84, room: 206, base: 296 };
 /** Digits in the bold face run wider than the estimate, which is tuned for the headline. */
 const BOLD = 1.22;
 const LAMP = '#ffd97a';
+/** The unit after a number, as a share of the number's size. */
+const UNIT = 0.4;
 /** The year's skyline, pressed down to a backdrop behind the numbers. */
 const BACKDROP = 0.62;
 
@@ -22,18 +24,15 @@ function shape(b: Building): string {
   return `M${b.x} ${CITY_GROUND}V${eaves}L${b.x + b.width / 2} ${top}L${b.x + b.width} ${eaves}V${CITY_GROUND}z`;
 }
 
-/** The year in three numbers: tokens in the headline, conversations and active days lit up under it. */
+/** The year's tokens in the headline, and lit up under it what that many tokens come to: a length of type, and electricity. */
 export function Totals(card: CardProps) {
   const t = useT();
   const { view } = card;
-  const numbers: [string, string][] = [
-    [view.sessions, t.report.sessions],
-    [String(view.activeDays), t.report.activeDays],
-  ];
+  const numbers: { about?: string; n: string; unit: string; label: string }[] = [t.card.totals.line(view.lineKm), t.card.totals.power(view.power.kwh, view.power.evKm)];
   // A dollar amount carries its own sign; a bare token count needs the word.
   const inUnit = (amount: string) => (view.unit === 'usd' ? amount : `${amount} ${t.tokenWord}`);
   // Both in one size, the largest the longer one fits in.
-  const size = Math.min(NUMBER.size, ...numbers.map(([value]) => Math.floor(NUMBER.room / (ems(value) * BOLD))));
+  const size = Math.min(NUMBER.size, ...numbers.map(({ about = '', n, unit }) => Math.floor(NUMBER.room / ((ems(n) + ems(about + unit) * UNIT + (about ? 0.34 : 0.12)) * BOLD))));
   return (
     <CardFrame
       {...card}
@@ -48,7 +47,7 @@ export function Totals(card: CardProps) {
             <path d={view.city.windows} fill={WINDOW_LIGHT} opacity={0.5} />
           </g>
           </g>
-          {numbers.map(([value, label], i) => (
+          {numbers.map(({ about, n, unit, label }, i) => (
             <g key={label} {...build('rise', 150 + i * 180)}>
               <text
                 x={COLUMNS[i]}
@@ -58,7 +57,9 @@ export function Totals(card: CardProps) {
                 fontWeight={800}
                 fill={LAMP}
               >
-                <Count value={value} />
+                {about && <tspan fontSize={size * UNIT} fontWeight={700}>{about}</tspan>}
+                <tspan dx={about ? size * 0.08 : 0}><Count value={n} /></tspan>
+                <tspan fontSize={size * UNIT} fontWeight={700} dx={size * 0.1}>{unit}</tspan>
               </text>
               <text x={COLUMNS[i]! + 3} y={NUMBER.base + 28} fontFamily={LABEL_FONT} fontSize={15} fontWeight={600} fill="#c9c7d6">
                 {label}
@@ -70,8 +71,8 @@ export function Totals(card: CardProps) {
     >
       <Stats
         items={[
-          view.perSession && [inUnit(view.perSession), t.report.perSession],
-          view.streak > 0 && [t.days(view.streak), t.report.streak],
+          [view.sessions, t.card.totals.sessions],
+          t.card.signs.active(view.activeDays),
           view.busiestDay && [inUnit(view.busiestDay.amount), t.report.busiestDay],
         ]}
       />

@@ -185,7 +185,8 @@ export function Report({
   const track = useRef<HTMLDivElement>(null);
   const stretch = useCallback(() => {
     const el = track.current;
-    if (!el || count < 2) return null;
+    // Only a pinned deck turns with the page: on a phone the top is simply as tall as what is in it.
+    if (!el || count < 2 || getComputedStyle(el.firstElementChild!).position !== 'sticky') return null;
     const extra = el.offsetHeight - window.innerHeight;
     return extra > 8 ? { top: el.getBoundingClientRect().top + window.scrollY, step: extra / (count - 1) } : null;
   }, [count]);
@@ -239,6 +240,10 @@ export function Report({
 
   // A dollar amount carries its own sign; a bare token count needs the word.
   const tokenUnit = priced ? undefined : t.tokenWord;
+  const line = t.card.totals.line(view.lineKm);
+  const power = t.card.totals.power(view.power.kwh, view.power.evKm);
+  // On the subscriptions slide the uploader chooses what the card shows; the choice takes the place of the numbers.
+  const picking = Boolean(ownerKey) && cards[shown]?.key === 'signs';
 
   return (
     <main className="sheet">
@@ -292,16 +297,19 @@ export function Report({
               />
             </div>
           )}
-          {ownerKey && cards[shown]?.key === 'signs' && (
-            <div className="chips" role="group" aria-label={t.card.signs.pick}>
-              {SUBSCRIPTIONS.map((s) => (
-                <button key={s.id} type="button" aria-pressed={chosen.includes(s.id)} onClick={() => toggle(s.id)}>{s.name}</button>
-              ))}
-              {unsaved && <p role="alert">{t.card.signs.unsaved}</p>}
+        </div>
+        <div className={picking ? 'side picking' : 'side'}>
+          {picking && (
+            <div className="pick">
+              <h2 id="pick">{t.card.signs.pick}</h2>
+              <div className="chips" role="group" aria-labelledby="pick">
+                {SUBSCRIPTIONS.map((s) => (
+                  <button key={s.id} type="button" aria-pressed={chosen.includes(s.id)} onClick={() => toggle(s.id)}>{s.name}</button>
+                ))}
+                {unsaved && <p role="alert">{t.card.signs.unsaved}</p>}
+              </div>
             </div>
           )}
-        </div>
-        <div className="side">
           <p className="label">{view.year} · {sample ? t.report.sample : priced ? t.report.priced : t.report.unpriced}</p>
           <p className="hero">
             {priced ? usd(view.cost) : <>{view.tokens.value}<small>{t.tokenUnit(view.tokens.unit)}</small></>}
@@ -372,6 +380,7 @@ export function Report({
             <h2>{t.report.boss}</h2>
             <div className="tiles">
               {r.parallel > 0 && <Tile label={t.report.parallel} value={r.parallel} unit={t.unit.agents} />}
+              <Tile label={t.report.agents} value={view.agents} unit={t.unit.items} />
               {r.subagents && <Tile label={t.report.subagents} value={r.subagents} unit={t.unit.items} />}
               <Tile label={t.report.totalTime} value={r.activeHours} unit={t.unit.hours} />
               {r.longest && <Tile label={t.report.longest} value={r.longest} unit={t.unit.hours} />}
@@ -383,8 +392,18 @@ export function Report({
           <h2>{t.report.work}</h2>
           <div className="tiles">
             <Tile label={t.report.wrote} value={view.output.value} unit={t.tokenUnit(view.output.unit)} note={view.written ? t.report.books(view.written.count, view.written.whole) : undefined} />
-            {view.readPerWrite && <Tile label={t.report.read} value={view.readPerWrite} unit={t.unit.items} />}
+            {view.readPerWrite && <Tile label={t.report.read} value={view.readPerWrite} unit={t.report.pages} />}
+            {view.readTime && <Tile label={t.report.readTime} value={view.readTime.split(' ')[0]!} unit={view.readTime.split(' ')[1]} />}
             {view.cacheHit && <Tile label={t.report.cache} value={view.cacheHit} />}
+          </div>
+        </div>
+
+        <div>
+          <h2>{t.report.convert}</h2>
+          <div className="tiles">
+            <Tile label={line.laps ? t.report.laps : t.report.lineLength} value={line.n} unit={line.unit} note={t.report.lineBasis} />
+            <Tile label={t.report.power} value={power.n} unit={t.report.kwh} note={t.report.powerBasis} />
+            <Tile label={t.report.ev} value={power.ev.n} unit={power.ev.unit} note={t.report.evBasis} />
           </div>
         </div>
       </section>

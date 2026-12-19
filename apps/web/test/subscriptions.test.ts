@@ -12,7 +12,7 @@ test('cleanSubscriptions: anything but a list of strings is refused', () => {
 });
 
 test('subscriptionsOf: names and colours for the ids, unknown ids dropped', () => {
-  assert.deepEqual(subscriptionsOf(['doubao', 'nope']).map((s) => s.name), ['豆包']);
+  assert.deepEqual(subscriptionsOf(['doubao', 'nope']).map((s) => s.name), ['Doubao']);
 });
 
 test('the list has no duplicate id or name', () => {

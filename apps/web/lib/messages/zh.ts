@@ -4,6 +4,9 @@ import type { Locale } from '@insights/locale';
 /** What a Chinese speaker calls that stretch of the day. */
 const dayPart = (hour: number) => (hour < 6 ? '凌晨' : hour < 12 ? '上午' : hour < 13 ? '中午' : hour < 18 ? '下午' : '晚上');
 const twelve = (hour: number) => (hour > 12 ? hour - 12 : hour);
+/** One decimal while the number is small, none once it is large. */
+const round = (n: number) => (n >= 100 ? Math.round(n).toLocaleString('en-US') : String(Math.round(n * 10) / 10));
+const EARTH_KM = 40_075;
 const count = (n: number) => {
   const big = zhBig(n);
   return big.unit ? `${big.value} ${big.unit}` : big.value;
@@ -62,7 +65,14 @@ export const zh = {
       worth: (usd: string) => `API 折算 ${usd}`,
     },
     /** `tokens` is the year's count with its word: 1,137 亿 token. */
-    totals: { title: (tokens: string) => ['今年烧掉', `${tokens}。`] },
+    totals: {
+      title: (tokens: string) => ['今年烧掉', `${tokens}。`],
+      sessions: '对话次数',
+      /** The year's tokens as one line of type: the number, its unit, and what it measures. */
+      line: (km: number) => (km >= EARTH_KM ? { n: round(km / EARTH_KM), unit: '圈', label: '排成一行字，可绕地球', laps: true } : { n: round(km), unit: '公里', label: '排成一行字的长度', laps: false }),
+      /** Electricity is an estimate, and the number says so. */
+      power: (kwh: number, evKm: number) => ({ about: '约', n: round(kwh), unit: '度电', label: `够电动车跑 ${round(evKm)} 公里`, ev: { n: round(evKm), unit: '公里' } }),
+    },
     rank: { title: (model: string) => ['今年最爱', model] },
     lights: {
       nights: (n: number) => [`${n} 个凌晨，`, '灯还亮着。'],
@@ -78,22 +88,26 @@ export const zh = {
     },
     site: {
       title: (n: number) => [`最多 ${n} 个`, 'Agent 同时开工。'],
-      subagents: '共派出子 Agent',
+      agents: '全年派出 Agent',
+      subagents: '其中子 Agent',
       longest: '最长一次对话',
     },
     books: {
       /** `whole` is all seven Harry Potter novels; otherwise the first one. */
       title: (n: string, whole: boolean) => ['AI 今年写了', `约 ${n} ${whole ? '套' : '本'}`, whole ? '《哈利·波特》' : '《哈利·波特与魔法石》'],
       written: 'AI 写的 token',
-      read: '写 1 个前先读',
-      cache: '缓存命中率',
+      /** The number and what it counts. */
+      read: (n: string): [string, string] => [`${n} 页`, '每写 1 页要先读'],
+      /** How long reading it all takes, from minutes. */
+      time: (minutes: number) => (minutes >= 525_600 ? `${round(minutes / 525_600)} 年` : minutes >= 1440 ? `${round(minutes / 1440)} 天` : `${round(minutes / 60)} 小时`),
+      readTime: '不眠不休才能读完',
     },
     signs: {
       title: (n: number) => (n ? ['今年订阅了', `${n} 个 AI。`] : ['今年一个 AI', '都没订阅。']),
       worth: '按 API 价折算',
       /** The number and what it counts, as the card stacks them. */
       active: (days: number): [string, string] => [`${days} 天`, '活跃天数'],
-      pick: '我订阅的 AI',
+      pick: '选出你今年订阅的 AI',
       unsaved: '没保存上，再点一次',
     },
     persona: {
@@ -131,14 +145,26 @@ export const zh = {
     streak: '最长连续',
     boss: '当老板',
     parallel: '最多同时开工',
-    subagents: '派出子 Agent',
+    agents: '全年派出 Agent',
+    subagents: '其中子 Agent',
     totalTime: '累计使用时长',
     longest: '最长一次对话',
     work: 'AI 干的活',
     wrote: 'AI 写了',
     books: (n: string, whole: boolean) => `约 ${n} ${whole ? '套《哈利·波特》' : '本《哈利·波特与魔法石》'}`,
-    read: '每写 1 个 token，先读',
+    read: '每写 1 页要先读',
+    pages: '页',
+    readTime: '读完 AI 写的，不眠不休要',
     cache: '缓存命中',
+    convert: '换算一下',
+    laps: '排成一行字，可绕地球',
+    lineLength: '排成一行字的长度',
+    lineBasis: '每个 token 按 4 个字符、每个字符 2 毫米算',
+    power: '估算耗电',
+    kwh: '度',
+    powerBasis: '粗略估算，不是实测，不同模型差别很大。每千个 token：AI 写的 0.6 瓦时，新读的 0.2 瓦时，重复读的（缓存）0.02 瓦时',
+    ev: '够电动车跑',
+    evBasis: '按每百公里 15 度电算',
     heatLabel: '一周里每个小时的用量',
     heatAt: (weekday: string, hour: number) => `${weekday} ${hour} 点`,
     replies: '回复',

@@ -11,6 +11,18 @@ const MAX_SERIES = 4;
 const MIN_SHARE = 0.01;
 /** English words per token, the usual rule of thumb for turning tokens into prose. */
 const WORDS_PER_TOKEN = 0.75;
+/** A person reading without a break. */
+const WORDS_READ_PER_MINUTE = 250;
+/** A token set in type: four letters (the usual rule of thumb), two millimetres each. */
+const MM_PER_TOKEN = 8;
+/**
+ * Rough electricity of inference, in watt-hours per 1,000 tokens. Written and freshly read tokens
+ * follow Epoch AI's estimate for GPT-4o (0.3 Wh for a 500-token answer; 2.5 Wh once 10,000 tokens
+ * are read first). A token read from cache is charged a tenth of a fresh one, as providers price it.
+ */
+const WH_PER_1K = { written: 0.6, read: 0.2, cached: 0.02 };
+/** An electric car uses about 15 kWh per 100 km. */
+const EV_KM_PER_KWH = 100 / 15;
 /** Words in the seven Harry Potter novels, and in the first one. */
 const HARRY_POTTER_WORDS = 1_084_170;
 const FIRST_HARRY_POTTER_WORDS = 76_944;
@@ -86,6 +98,14 @@ export interface ReportView {
   ranking: { model: string; color: string; tokens: string; ratio: number }[];
   /** Tokens read per token written; empty when nothing was written. */
   readPerWrite: string;
+  /** How long a person would take to read what the models wrote. */
+  readTime: string;
+  /** Every token of the year set in one line of type, in kilometres. */
+  lineKm: number;
+  /** A rough estimate of the electricity the year's tokens took, and how far an electric car goes on it. */
+  power: { kwh: number; evKm: number };
+  /** Every agent that ran: each conversation, and each sub-agent one of them spawned. */
+  agents: string;
   /** Share of what was read that came from cache; empty when none did. */
   cacheHit: string;
   rhythm: {
@@ -141,6 +161,9 @@ export function buildView(insights: Insights, t: Messages = zh): ReportView {
   const busiestMonthTotal = Math.max(...monthTotals);
 
   const r = insights.rhythm;
+  const read = insights.totalTokens - insights.outputTokens;
+  const kwh =
+    (insights.outputTokens * WH_PER_1K.written + read * (1 - insights.cacheHit) * WH_PER_1K.read + read * insights.cacheHit * WH_PER_1K.cached) / 1e6;
   return {
     year: insights.year,
     tokens: t.big(insights.totalTokens),
@@ -206,6 +229,11 @@ export function buildView(insights: Insights, t: Messages = zh): ReportView {
       ratio: u.tokens / ranked[0]!.tokens,
     })),
     readPerWrite: insights.readPerWrite && insights.readPerWrite >= 1 ? int(insights.readPerWrite) : '',
+    readTime: words >= WORDS_READ_PER_MINUTE * 60 ? t.card.books.time(words / WORDS_READ_PER_MINUTE) : '',
+    lineKm: (insights.totalTokens * MM_PER_TOKEN) / 1e6,
+    power: { kwh, evKm: kwh * EV_KM_PER_KWH },
+    // A sub-agent that Codex keeps as a conversation of its own is in both numbers; there are few.
+    agents: int(insights.sessions + (r?.subagentRuns ?? 0)),
     cacheHit: insights.cacheHit > 0 ? pct(insights.cacheHit) : '',
     rhythm: r && {
       heat: r.heat,

@@ -112,6 +112,19 @@ test('buildView: what the models wrote, counted in a book everyone knows', () =>
   assert.equal(buildView(derive(report([row('2026-03-01', 'claude', 5)]))).written, null);
 });
 
+test('buildView: the year in plain measures, a length of type, electricity, agents', () => {
+  const insights = derive(demoReport());
+  const view = buildView(insights);
+  // 8 mm of type per token.
+  assert.equal(view.lineKm, (insights.totalTokens * 8) / 1e6);
+  // Even if every token were written, the dearest kind, the estimate stays under 0.6 Wh per thousand.
+  assert.ok(view.power.kwh > 0 && view.power.kwh < (insights.totalTokens / 1000) * 0.6 / 1000);
+  assert.equal(Math.round(view.power.evKm), Math.round((view.power.kwh * 100) / 15));
+  // Every conversation and every sub-agent it sent out.
+  assert.equal(view.agents, (insights.sessions + demoReport().rhythm!.subagentRuns).toLocaleString('en-US'));
+  assert.match(view.readTime, /^[\d.,]+ (小时|天|年)$/);
+});
+
 test('buildView: the ranking is the five models used most, in the skyline\'s colours', () => {
   const view = buildView(derive(demoReport()));
   assert.equal(view.ranking.length, 5);
