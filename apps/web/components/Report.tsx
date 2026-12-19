@@ -66,7 +66,7 @@ export function Report({
   view: ReportView;
   insights: Insights;
   qr: Qr;
-  /** How a visitor gets a receipt of their own. */
+  /** How a visitor gets a report of their own. */
   start: Start;
   /** The stored report's id. Without one the numbers are made up: nothing to share, so the page ends with how to get your own. */
   id?: string;

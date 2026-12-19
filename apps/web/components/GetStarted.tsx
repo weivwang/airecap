@@ -13,7 +13,7 @@ export interface Start {
   command: string;
 }
 
-/** How to get a receipt: hand a sentence to the coding agent you already use, or run the command yourself. */
+/** How to get a report: hand a sentence to the coding agent you already use, or run the command yourself. */
 export function GetStarted({ start }: { start: Start }) {
   const t = useT();
   const [way, setWay] = useState<(typeof WAYS)[number]>(WAYS[0]);

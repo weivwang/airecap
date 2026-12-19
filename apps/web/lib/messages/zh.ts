@@ -15,8 +15,8 @@ const count = (n: number) => {
  */
 export const zh = {
   locale: 'zh' as Locale,
-  site: 'AI 年度小票',
-  description: '把你今年在 AI 编程工具上的用量打成一张小票。',
+  site: 'AI 年度总结',
+  description: '把你今年在 AI 编程工具上的用量做成一份年度总结。',
   /** The link that changes language, written in the language it leads to. */
   otherLanguage: { locale: 'en' as Locale, label: 'English' },
 
@@ -144,7 +144,7 @@ export const zh = {
 
   footer: {
     versus: '和 TA PK',
-    getMine: '打一张我的小票',
+    getMine: '生成我的年度总结',
     rank: (n: number) => `排行榜第 ${n} 名`,
     leave: '下榜',
     leaveFailed: '下榜失败',
@@ -161,7 +161,7 @@ export const zh = {
     board: '排行榜',
     sampleLink: '看示例报告',
     sampleTitle: '示例',
-    notFound: '没找到这张小票',
+    notFound: '没找到这份年度总结',
   },
 
   start: {
@@ -189,7 +189,7 @@ export const zh = {
     title: 'AI 年度 PK',
     me: '我',
     them: 'TA',
-    scan: '扫码打你的小票',
+    scan: '扫码做你的总结',
     persona: (year: number) => `${year} 年度人格`,
   },
 };

@@ -37,7 +37,7 @@ test('cleanName: one readable line of at most 16 characters, or nothing', () => 
   for (const bad of ['', '   ', ZWSP, ZWJ + ZWJ, '字'.repeat(MAX_NAME + 1), 7, null, undefined, ['a']]) assert.equal(cleanName(bad), null);
 });
 
-test('metricsOf and listingOf read what the receipt shows', () => {
+test('metricsOf and listingOf read what the report shows', () => {
   const demo = demoReport();
   const insights = derive(demo);
   assert.deepEqual(metricsOf(insights), { cost: insights.totalCost, tokens: insights.totalTokens, streak: insights.streak!.days, parallel: 6 });

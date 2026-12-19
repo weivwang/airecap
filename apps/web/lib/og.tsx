@@ -74,7 +74,7 @@ function Stamp({ year, title, tilt, width = 400 }: { year: number; title: string
 
 export function reportImage(card: { year: number; hero: string; facts: string[]; title: string }): Promise<Response> {
   return render(
-    <Frame label={`AI 年度小票 · ${card.year}`}>
+    <Frame label={`AI 年度总结 · ${card.year}`}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
           <div style={{ display: 'flex', fontSize: card.hero.length > 8 ? 112 : 148, lineHeight: 1.05, letterSpacing: -4 }}>{card.hero}</div>
@@ -106,7 +106,7 @@ export function pkImage(card: { year: number; a: string; b: string; score: [numb
 
 export function siteImage(year: number): Promise<Response> {
   return render(
-    <Frame label={`AI 年度小票 · ${year}`}>
+    <Frame label={`AI 年度总结 · ${year}`}>
       <div style={{ display: 'flex', flexDirection: 'column', fontSize: 104, lineHeight: 1.2, letterSpacing: -3 }}>
         <div style={{ display: 'flex' }}>你今年用 AI 写代码</div>
         <div style={{ display: 'flex' }}>花了多少？</div>

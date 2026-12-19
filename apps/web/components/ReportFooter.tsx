@@ -28,8 +28,8 @@ async function send(method: 'PUT' | 'DELETE', path: string, body: object): Promi
 }
 
 /**
- * What sits under a receipt, by who is looking: the person who uploaded it can put it on the
- * board or delete it; someone with a receipt of their own can compare; anyone else is shown how
+ * What sits under a report, by who is looking: the person who uploaded it can put it on the
+ * board or delete it; someone with a report of their own can compare; anyone else is shown how
  * to get one.
  */
 export function ReportFooter({ id, standing }: { id: string; standing: Standing | null }) {

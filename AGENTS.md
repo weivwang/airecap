@@ -1,7 +1,7 @@
 # Project rules
 
-A year-in-review for AI coding tools: one command scans local usage, a page shows it, a receipt-style
-card gets shared. Independent project; unrelated to any other codebase on this machine.
+A year-in-review for AI coding tools: one command scans local usage, a page shows it, a set of share
+cards get posted. Independent project; unrelated to any other codebase on this machine.
 
 ## Hard rules (owner decisions, 2026-12-18)
 

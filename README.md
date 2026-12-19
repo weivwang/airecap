@@ -1,6 +1,6 @@
-# AI 年度小票
+# AI 年度总结
 
-把你今年在 Claude Code、Codex、CodeBuddy 等 AI 编程工具上的用量，打成一张可以晒的年度小票；
+把你今年在 Claude Code、Codex、CodeBuddy 等 AI 编程工具上的用量，做成一份可以分享的年度总结；
 还能上排行榜，和朋友 PK。
 
 ## 怎么跑
