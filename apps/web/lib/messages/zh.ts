@@ -169,7 +169,7 @@ export const zh = {
   home: {
     title: ['你的 AI 使用', '年度总结'],
     /** Under the way in. The first is left out on a phone, where the box above already says it. */
-    facts: ['需在电脑运行', '只传汇总数字', '代码开源'],
+    facts: ['本地运行', '仅传用量统计，不传代码和对话'],
     board: '排行榜',
     sampleLink: '看示例报告',
     sampleTitle: '示例',

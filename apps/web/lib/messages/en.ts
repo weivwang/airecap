@@ -148,7 +148,7 @@ export const en: Messages = {
 
   home: {
     title: ['Your AI', 'Year in Review'],
-    facts: ['Runs locally', 'Uploads totals only', 'Open source'],
+    facts: ['Runs locally', 'Usage totals only, no code or prompts'],
     board: 'Leaderboard',
     sampleLink: 'See a sample report',
     sampleTitle: 'Sample',

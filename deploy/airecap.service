@@ -1,0 +1,24 @@
+# The web app, on a server of your own. deploy.sh installs this unit; the site address and the
+# database path come from /etc/airecap.env.
+[Unit]
+Description=AI Year in Review web app
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=airecap
+WorkingDirectory=/opt/airecap/app/apps/web
+Environment=NODE_ENV=production
+EnvironmentFile=/etc/airecap.env
+# Only this machine can reach the port: the public side is whatever proxy or tunnel sits in front.
+ExecStart=/opt/airecap/node/bin/node /opt/airecap/app/node_modules/next/dist/bin/next start -p 3210 -H 127.0.0.1
+Restart=always
+RestartSec=2
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/airecap /opt/airecap/app/apps/web/.next
+
+[Install]
+WantedBy=multi-user.target
