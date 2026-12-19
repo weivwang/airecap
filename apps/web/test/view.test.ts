@@ -39,12 +39,6 @@ test('buildView: thin and unknown tools fold into 其他, and the series still a
   assert.equal(view.rhythm, null);
 });
 
-test('buildView: a long year is bucketed into at most 72 bars that keep the total', () => {
-  const view = buildView(derive(demoReport()));
-  assert.ok(view.bars.length <= 72 && view.bars.length > 30);
-  assert.ok(Math.abs(view.bars.reduce((a, b) => a + b, 0) - view.cost) < 1e-6);
-});
-
 test('usd', () => {
   assert.equal(usd(0), '$0');
   assert.equal(usd(3.5), '$3.50');

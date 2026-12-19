@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { mine } from '@/lib/mine';
 import type { PkRow } from '@/lib/pk';
-import { QrCode, Stamp, type Qr } from './Receipt';
+import { QrCode, Stamp, type Qr } from './Stamp';
 import { ShareActions } from './ShareActions';
 
 export interface PkSide {

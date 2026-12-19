@@ -148,6 +148,22 @@ test('models: favourite by tokens, costliest by dollars, price compared only amo
   assert.deepEqual([models.cheapest?.model, models.cheapest?.perMillion], ['big', 1]);
   assert.deepEqual([models.dearest?.model, models.dearest?.perMillion], ['pro', 30]);
   assert.deepEqual(models.eras, [{ model: 'big', from: 1, to: 2 }, { model: 'pro', from: 3, to: 3 }]);
+  assert.deepEqual(models.uses.map((u) => u.model), ['big', 'pro', 'free', 'blip']);
+});
+
+test('models: a day leans on the model that cost most, or took most tokens when nothing that day has a price', () => {
+  const use = (date: string, model: string, tokens: number, cost: number) =>
+    row(date, 'codex', cost, { model, input: 0, output: 0, cacheRead: tokens, cacheWrite: 0 });
+  const { models } = derive(
+    report([
+      use('2026-01-05', 'cheap', 9_000_000, 1),
+      use('2026-01-05', 'dear', 1_000_000, 5),
+      use('2026-01-06', 'free-a', 2_000, 0),
+      use('2026-01-06', 'free-b', 3_000, 0),
+      use('2026-01-07', '<synthetic>', 3_000, 0),
+    ]),
+  );
+  assert.deepEqual(models.dayTop, { '2026-01-05': 'dear', '2026-01-06': 'free-b' });
 });
 
 test('models: one priced model has nothing to be cheaper or dearer than', () => {

@@ -43,6 +43,6 @@ npm run seed -w @xiaopiao/web                 # 往本机数据库放几个示�
 
 - `packages/scanner` 本机扫描，产出报告
 - `packages/insights` 从报告算出页面要展示的内容和年度人格
-- `apps/web` 网站：首页、报告页、分享小票、排行榜、PK、链接预览图，以及接收报告的接口
+- `apps/web` 网站：首页、报告页、分享卡片（把全年用量画成一排楼）、排行榜、PK、链接预览图，以及接收报告的接口
 
 MIT License

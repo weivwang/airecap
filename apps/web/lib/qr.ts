@@ -1,5 +1,5 @@
 import QRCode from 'qrcode';
-import type { Qr } from '@/components/Receipt';
+import type { Qr } from '@/components/Stamp';
 
 export function makeQr(text: string): Qr {
   const { modules } = QRCode.create(text, { errorCorrectionLevel: 'M' });

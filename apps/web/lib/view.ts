@@ -1,27 +1,13 @@
 import type { Insights } from '@insights/derive';
 import { int, pct, toolName, zhBig, zhDate } from '@insights/format';
 import type { ModelUse } from '@insights/models';
+import { buildCity, type CityView } from './city';
+import { OTHER_COLOR, TOOL_COLORS } from './colors';
 
-/** A colour belongs to a tool, never to its rank. Tools without one fold into "其他". */
-const TOOL_COLORS: Record<string, string> = {
-  codex: '#338ced',
-  claude: '#e76624',
-  antigravity: '#00a888',
-  kimi: '#d28e05',
-  opencode: '#e24d8b',
-  gemini: '#0aac23',
-  copilot: '#9887ef',
-  qwen: '#eb6263',
-  codebuddy: '#149fb5',
-  workbuddy: '#a3a51a',
-};
-const OTHER_COLOR = '#6b6b70';
 /** Lines a chart can carry before they stop being told apart. */
 const MAX_SERIES = 4;
 /** A tool below this share of the total is too thin to draw; it joins "其他". */
 const MIN_SHARE = 0.01;
-/** Bars in the receipt's strip; more than this and they blur at card size. */
-const MAX_BARS = 72;
 /** English words per token, the usual rule of thumb for turning tokens into prose. */
 const WORDS_PER_TOKEN = 0.75;
 /** Words in the seven Harry Potter novels, and in the first one. */
@@ -59,7 +45,8 @@ export interface ReportView {
   tools: ToolView[];
   daily: { dates: string[]; series: number[][] };
   streak: number;
-  bars: number[];
+  /** The share card's skyline. */
+  city: CityView;
   /** The most-used model's name; empty when no model is known. */
   favourite: string;
   models: {
@@ -107,12 +94,6 @@ export function buildView(insights: Insights): ReportView {
     ...(rest.length ? [{ name: '其他', color: OTHER_COLOR, members: rest }] : []),
   ];
 
-  const barSize = Math.max(1, Math.ceil(insights.daily.length / MAX_BARS));
-  const bars: number[] = [];
-  for (let i = 0; i < insights.daily.length; i += barSize) {
-    bars.push(sum(insights.daily.slice(i, i + barSize).map((d) => d.total)));
-  }
-
   const unit: Unit = insights.priced ? 'usd' : 'tokens';
   const m = insights.models;
   const tile = (label: string, use: ModelUse | null, note: (use: ModelUse) => string): ModelTile[] =>
@@ -138,7 +119,7 @@ export function buildView(insights: Insights): ReportView {
       series: groups.map((g) => insights.daily.map((d) => sum(g.members.map((m) => d.byTool[m.index] ?? 0)))),
     },
     streak: insights.streak?.days ?? 0,
-    bars,
+    city: buildCity(insights),
     favourite: m.favourite?.model ?? '',
     models: {
       tiles: [

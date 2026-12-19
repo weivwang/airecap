@@ -22,6 +22,10 @@ export interface Era {
 export interface ModelInsights {
   /** Distinct models with any usage. */
   count: number;
+  /** Every model with usage, most tokens first. */
+  uses: ModelUse[];
+  /** The model each day leaned on most, by date: by list price when the day has any, else by tokens. */
+  dayTop: Record<string, string>;
   /** Most tokens. */
   favourite: ModelUse | null;
   /** Largest list-price total; null when nothing has a list price. */
@@ -45,6 +49,7 @@ const PLACEHOLDERS = new Set(['<synthetic>', 'default-model', 'unknown', 'auto',
 export function deriveModels(rows: UsageRow[]): ModelInsights {
   const totals = new Map<string, { tokens: number; cost: number; days: Set<string> }>();
   const months = new Map<number, Map<string, number>>();
+  const days = new Map<string, Map<string, { tokens: number; cost: number }>>();
   let allTokens = 0;
   for (const row of rows) {
     if (PLACEHOLDERS.has(row.model.toLowerCase())) continue;
@@ -61,6 +66,18 @@ export function deriveModels(rows: UsageRow[]): ModelInsights {
     const inMonth = months.get(month) ?? new Map<string, number>();
     inMonth.set(model, (inMonth.get(model) ?? 0) + tokens);
     months.set(month, inMonth);
+    const inDay = days.get(row.date) ?? new Map<string, { tokens: number; cost: number }>();
+    const cell = inDay.get(model) ?? { tokens: 0, cost: 0 };
+    cell.tokens += tokens;
+    cell.cost += row.cost;
+    inDay.set(model, cell);
+    days.set(row.date, inDay);
+  }
+
+  const dayTop: Record<string, string> = {};
+  for (const [date, inDay] of days) {
+    const by = [...inDay.values()].some((c) => c.cost > 0) ? 'cost' : 'tokens';
+    dayTop[date] = [...inDay].sort((a, b) => b[1][by] - a[1][by] || a[0].localeCompare(b[0]))[0]![0];
   }
 
   const uses: ModelUse[] = [...totals]
@@ -88,6 +105,8 @@ export function deriveModels(rows: UsageRow[]): ModelInsights {
 
   return {
     count: uses.length,
+    uses,
+    dayTop,
     favourite: uses[0] ?? null,
     costliest: priced.length ? priced.reduce((a, b) => (b.cost > a.cost ? b : a)) : null,
     cheapest: compared.length >= 2 ? compared[0]! : null,

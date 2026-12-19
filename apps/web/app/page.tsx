@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { persona } from '@insights/persona';
 import { GetStarted } from '@/components/GetStarted';
-import { Receipt } from '@/components/Receipt';
+import { City } from '@/components/City';
 import { demoReport } from '@/lib/demo';
 import { reportProps } from '@/lib/report-page';
 
@@ -16,7 +16,7 @@ export default async function HomePage() {
         <Link className="mine" href="/board">排行榜</Link>
       </div>
       <Link href="/demo" aria-label="看示例报告">
-        <Receipt view={view} persona={persona(insights)} qr={qr} sample />
+        <City view={view} persona={persona(insights)} qr={qr} sample />
       </Link>
     </main>
   );

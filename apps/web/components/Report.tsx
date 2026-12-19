@@ -7,7 +7,8 @@ import { usd, type ReportView } from '@/lib/view';
 import { GetStarted, type Start } from './GetStarted';
 import { DailyChart } from './DailyChart';
 import { Heat } from './Heat';
-import { Receipt, type Qr } from './Receipt';
+import { City } from './City';
+import type { Qr } from './Stamp';
 import { ReportFooter, type Standing } from './ReportFooter';
 import { ShareActions } from './ShareActions';
 
@@ -77,9 +78,9 @@ export function Report({
 
   return (
     <main className="sheet">
-      {/* The receipt and what to do with it come first; everything else is detail below. */}
+      {/* The card and what to do with it come first; everything else is detail below. */}
       <section className="top">
-        <Receipt ref={card} view={view} persona={persona} qr={qr} sample={sample} />
+        <City ref={card} view={view} persona={persona} qr={qr} sample={sample} />
         <div className="side">
           <p className="label">{view.year} · {sample ? '示例' : priced ? '按 API 标价折算' : '全年用量'}</p>
           <p className="hero">
