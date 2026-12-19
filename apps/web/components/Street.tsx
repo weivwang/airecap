@@ -11,6 +11,8 @@ const FLOOR = CITY_GROUND - ROAD;
 const MIN_HEIGHT = 46;
 const EXTRA_HEIGHT = 150;
 const ROOF = 15;
+/** One month is not a street, and has nothing to change from. */
+export const MIN_MONTHS = 2;
 /** Models named under the street. */
 const MAX_LEGEND = 5;
 
@@ -18,8 +20,8 @@ const MAX_LEGEND = 5;
 export function Street(card: CardProps) {
   const { months } = card.view;
   const lived = months.filter((m) => m !== null);
-  if (!lived.length) return null;
-  // A move is a month whose model differs from the last month that had one.
+  if (lived.length < MIN_MONTHS) return null;
+  // A change is a month whose model differs from the last month that had one.
   const moves = lived.filter((m, i) => i > 0 && m.model !== lived[i - 1]!.model).length;
   const stays = new Map<string, { color: string; months: number }>();
   for (const m of lived) stays.set(m.model, { color: m.color, months: (stays.get(m.model)?.months ?? 0) + 1 });
@@ -27,7 +29,7 @@ export function Street(card: CardProps) {
   return (
     <CardFrame
       {...card}
-      title={moves ? <>今年搬了<br />{moves} 次家。</> : <>今年一次<br />都没搬家。</>}
+      title={moves ? <>每月主力模型<br />今年换了 {moves} 次。</> : <>每月主力模型<br />今年一直没换。</>}
       sky={
         <>
           <rect x={0} y={FLOOR} width={500} height={ROAD} fill="#0d0e24" />

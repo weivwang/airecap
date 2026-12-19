@@ -18,7 +18,7 @@ import { MIN_RANKED, Rank } from './Rank';
 import { ShareActions } from './ShareActions';
 import { Signs } from './Signs';
 import { MIN_CREW, Site } from './Site';
-import { Street } from './Street';
+import { MIN_MONTHS, Street } from './Street';
 
 /** How long the page keeps saying that a change was not saved. */
 const FEEDBACK_MS = 1800;
@@ -86,7 +86,7 @@ export function Report({
     { key: 'city', label: '全年', draw: (ref) => <City ref={ref} persona={persona} {...share} /> },
     ...(view.ranking.length >= MIN_RANKED ? [{ key: 'rank', label: '最爱', draw: (ref: Ref<HTMLDivElement>) => <Rank ref={ref} {...share} /> }] : []),
     ...(r ? [{ key: 'lights', label: '作息', draw: (ref: Ref<HTMLDivElement>) => <Lights ref={ref} {...share} /> }] : []),
-    ...(view.months.some(Boolean) ? [{ key: 'street', label: '搬家', draw: (ref: Ref<HTMLDivElement>) => <Street ref={ref} {...share} /> }] : []),
+    ...(view.months.filter(Boolean).length >= MIN_MONTHS ? [{ key: 'street', label: '每月', draw: (ref: Ref<HTMLDivElement>) => <Street ref={ref} {...share} /> }] : []),
     ...(r && r.parallel >= MIN_CREW ? [{ key: 'site', label: '并行', draw: (ref: Ref<HTMLDivElement>) => <Site ref={ref} {...share} /> }] : []),
     ...(view.written ? [{ key: 'books', label: '产出', draw: (ref: Ref<HTMLDivElement>) => <Books ref={ref} {...share} /> }] : []),
   ];

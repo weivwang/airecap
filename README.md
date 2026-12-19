@@ -39,6 +39,8 @@ npm run seed -w @xiaopiao/web                 # 往本机数据库放几个示�
 - 作息、同时开工、子 Agent：我们自己读 Claude Code、Codex、CodeBuddy、WorkBuddy 的本地记录，只取每次回复的时间。
 - 豆包桌面端的本地记录里没有 token 数，暂时统计不了。
 
+「订阅」卡上的产品图标来自 [lobe-icons](https://github.com/lobehub/lobe-icons)（MIT）；各图标是其所有者的商标，这里只用来标明用户订阅的产品。
+
 ## 目录
 
 - `packages/scanner` 本机扫描，产出报告

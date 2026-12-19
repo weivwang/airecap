@@ -5,26 +5,26 @@
 export interface Subscription {
   id: string;
   name: string;
-  /** The colour of its sign on the card. */
+  /** The colour of its sign on the card: the brand's own, or white for a one-colour logo. */
   color: string;
 }
 
 export const SUBSCRIPTIONS: Subscription[] = [
-  { id: 'claude', name: 'Claude', color: '#e76624' },
-  { id: 'chatgpt', name: 'ChatGPT', color: '#338ced' },
+  { id: 'claude', name: 'Claude', color: '#d97757' },
+  { id: 'chatgpt', name: 'ChatGPT', color: '#f4f1ea' },
   { id: 'cursor', name: 'Cursor', color: '#f4f1ea' },
-  { id: 'copilot', name: 'GitHub Copilot', color: '#9887ef' },
-  { id: 'gemini', name: 'Gemini', color: '#0aac23' },
-  { id: 'windsurf', name: 'Windsurf', color: '#7ddcec' },
-  { id: 'grok', name: 'Grok', color: '#c9c7d6' },
-  { id: 'kimi', name: 'Kimi', color: '#d28e05' },
-  { id: 'doubao', name: '豆包', color: '#93c8ff' },
-  { id: 'glm', name: '智谱 GLM', color: '#149fb5' },
-  { id: 'qwen', name: '通义千问', color: '#eb6263' },
-  { id: 'minimax', name: 'MiniMax', color: '#e24d8b' },
-  { id: 'codebuddy', name: 'CodeBuddy', color: '#86e294' },
-  { id: 'trae', name: 'Trae', color: '#f7cf6b' },
-  { id: 'qoder', name: 'Qoder', color: '#cfc6ff' },
+  { id: 'copilot', name: 'GitHub Copilot', color: '#f4f1ea' },
+  { id: 'gemini', name: 'Gemini', color: '#3186ff' },
+  { id: 'windsurf', name: 'Windsurf', color: '#f4f1ea' },
+  { id: 'grok', name: 'Grok', color: '#f4f1ea' },
+  { id: 'kimi', name: 'Kimi', color: '#1783ff' },
+  { id: 'doubao', name: '豆包', color: '#37e1be' },
+  { id: 'glm', name: '智谱 GLM', color: '#3859ff' },
+  { id: 'qwen', name: '通义千问', color: '#615ced' },
+  { id: 'minimax', name: 'MiniMax', color: '#f0456a' },
+  { id: 'codebuddy', name: 'CodeBuddy', color: '#6c4dff' },
+  { id: 'trae', name: 'Trae', color: '#32f08c' },
+  { id: 'qoder', name: 'Qoder', color: '#2adb5c' },
 ];
 
 const KNOWN = new Map(SUBSCRIPTIONS.map((s) => [s.id, s]));

@@ -19,3 +19,10 @@ test('the list has no duplicate id or name', () => {
   assert.equal(new Set(SUBSCRIPTIONS.map((s) => s.id)).size, SUBSCRIPTIONS.length);
   assert.equal(new Set(SUBSCRIPTIONS.map((s) => s.name)).size, SUBSCRIPTIONS.length);
 });
+
+test('every product on the list has a logo, and a logo is plain drawing', async () => {
+  const { BRAND_ICONS } = await import('../lib/brand-icons.ts');
+  assert.deepEqual(Object.keys(BRAND_ICONS).sort(), SUBSCRIPTIONS.map((s) => s.id).sort());
+  // The markup is set as HTML inside the card, so it may hold shapes and gradients and nothing that runs or loads.
+  for (const icon of Object.values(BRAND_ICONS)) assert.doesNotMatch(icon.body, /<script|href|\son\w+=|<foreignObject|<image|url\((?!#)/i);
+});
