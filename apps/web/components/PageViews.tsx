@@ -44,6 +44,8 @@ function firstToday(): boolean {
 export function PageViews() {
   const path = usePathname();
   useEffect(() => {
+    // Whoever runs the site looking at its counts is not a visitor.
+    if (path.startsWith('/stats')) return;
     const events: Event[] = [['view', page(path)]];
     if (firstToday()) {
       const lang = document.documentElement.lang.startsWith('zh') ? 'zh' : 'en';
