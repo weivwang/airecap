@@ -1,15 +1,16 @@
 import { BRAND_ICONS } from '@/lib/brand-icons';
-import { CITY_GROUND, seeded } from '@/lib/city';
+import { CITY_GROUND } from '@/lib/city';
 import type { Subscription } from '@/lib/subscriptions';
 import { usd } from '@/lib/view';
-import { CardFrame, LABEL_FONT, Stats, WINDOW_LIGHT, type CardProps } from './CardFrame';
+import { CardFrame, LABEL_FONT, Stats, type CardProps } from './CardFrame';
+import { skyline } from './Skyline';
 import { useT } from './I18n';
 
 const POLE = 250;
 /** A sign hangs this far from the pole, on an arm. */
 const ARM = 9;
 /** The signs share this much height under the headline; a few hang large, many hang small. */
-const STACK = 312;
+const STACK = 288;
 /** From one sign down to the next on the same side, at most; the right side hangs half a step higher. */
 const MAX_STEP = 62;
 /** The widest sign still clears the card's margin. */
@@ -33,31 +34,31 @@ export function Signs({ subscriptions, ...card }: CardProps & { subscriptions: S
   const padding = step * 0.32;
   const fontSize = Math.min(step * 0.4, (MAX_SIGN - padding * 2) / (LOGO + LOGO_GAP + Math.max(1, ...subscriptions.map((s) => ems(s.name)))));
   const signHeight = fontSize * 1.85;
-  const random = seeded(view.activeDays * 7 + 3);
-  const blocks = Array.from({ length: 9 }, (_, i) => ({ x: 28 + i * 50, height: 26 + Math.round(random() * 52) }));
+  // Leave the curb clear even when there is only one sign.
+  const base = CITY_GROUND - 28;
+  const top = base - (steps + 0.5) * step;
   return (
     <CardFrame
       {...card}
       title={t.card.signs.title(count)}
       sky={
         <>
-          {blocks.map((b) => (
-            <g key={b.x}>
-              <rect x={b.x} y={CITY_GROUND - b.height} width={42} height={b.height} fill="#14163a" />
-              {[0, 1, 2].map((col) =>
-                random() < 0.55 ? (
-                  <rect key={col} x={b.x + 7 + col * 11} y={CITY_GROUND - b.height + 8} width={5} height={5} fill={WINDOW_LIGHT} opacity={0.6} />
-                ) : null,
-              )}
-            </g>
-          ))}
+          <g transform="translate(0 385) scale(1 1.5)" opacity=".74">{skyline()}</g>
+          <path d="M0 522H500V535H0Z" fill="#0a0b1e" />
+          <path d="M0 522H500" stroke="#555083" strokeWidth={2} />
           {count > 0 && (
-            <rect x={POLE - 3} y={CITY_GROUND - (steps + 0.5) * step} width={6} height={(steps + 0.5) * step} fill={STEEL} />
+            <g>
+              <rect x={POLE - 4} y={top} width={8} height={524 - top} fill={STEEL} />
+              <path d={`M248 ${top}V522`} stroke="#7370a6" strokeWidth={1.5} />
+              <rect x={238} y={516} width={24} height={9} rx={2} fill="#444780" />
+              <circle cx={POLE} cy={top} r={14} fill="#ffcf80" opacity={0.12} />
+              <circle cx={POLE} cy={top} r={6} fill="#ffe9b3" />
+            </g>
           )}
           {subscriptions.map((s, i) => {
             const right = i % 2 === 1;
             // The first sign hangs highest.
-            const y = CITY_GROUND - (steps - Math.floor(i / 2)) * step - (right ? step / 2 : 0) + (step - signHeight) / 2 - step * 0.2;
+            const y = base - (steps - Math.floor(i / 2)) * step - (right ? step / 2 : 0) + (step - signHeight) / 2 - step * 0.2;
             const icon = BRAND_ICONS[s.id];
             const logo = icon ? (LOGO + LOGO_GAP) * fontSize : 0;
             const width = logo + ems(s.name) * fontSize + padding * 2;

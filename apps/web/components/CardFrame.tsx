@@ -22,7 +22,7 @@ export const WINDOW_LIGHT = '#fff6c9';
 
 /** The headline's size and the width it has, in card units. */
 const HEADLINE = 46;
-const ROOM = 430;
+const ROOM = 406;
 
 /**
  * The frame every share card sits in: a night sky to draw on, the headline, and the ground

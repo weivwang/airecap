@@ -2,6 +2,7 @@ import type { Persona } from '@insights/persona';
 import { CITY_GROUND } from '@/lib/city';
 import { PERSONA_LINE, twoLines } from '@/lib/typeset';
 import { CardFrame, LABEL_FONT, type CardProps } from './CardFrame';
+import { skyline } from './Skyline';
 import { useT } from './I18n';
 
 /** The building: one floor per axis, ten windows a floor. */
@@ -16,7 +17,7 @@ const FIRST = 250 - (PANES * PANE.width + (PANES - 1) * PANE.gap) / 2;
 const SIGN = { size: 78, step: 74, base: TOP - 22 };
 const LAMP = '#ffd97a';
 const DARK = '#262a5a';
-const DIM = '#77759a';
+const DIM = '#a5a4c2';
 
 
 /**
@@ -31,6 +32,11 @@ export function PersonaCard({ persona, ...card }: CardProps & { persona: Persona
       title={t.card.persona.title(persona.title)}
       sky={
         <>
+          <g transform="translate(0 365) scale(1 1.7)">{skyline()}</g>
+          <path d="M62 322v-49m-8 13h16m-16 8h16M429 322v-24h15v24" stroke="#68669c" strokeWidth={3} />
+          <circle cx={62} cy={272} r={9} fill="#ff7258" opacity=".16" />
+          <circle cx={62} cy={272} r={3} fill="#ff7258" />
+          <path d="M100 302H400M100 317H400M110 302l35 15 35-15 35 15 35-15 35 15 35-15 35 15 35-15" stroke="#585584" strokeWidth={2} fill="none" />
           {[...persona.code].map((letter, i) => {
             const x = 250 + (i - (persona.code.length - 1) / 2) * SIGN.step;
             const text = { x, y: SIGN.base, textAnchor: 'middle' as const, fontFamily: LABEL_FONT, fontSize: SIGN.size, fontWeight: 800 };
@@ -72,6 +78,7 @@ export function PersonaCard({ persona, ...card }: CardProps & { persona: Persona
             };
             return (
               <g key={floor}>
+                <path d={`M40 ${y - 8}H460`} stroke="#33355b" strokeWidth={2} />
                 {label(0)}
                 {Array.from({ length: PANES }, (_, i) => (
                   <rect
@@ -84,6 +91,7 @@ export function PersonaCard({ persona, ...card }: CardProps & { persona: Persona
                     fill={(axis.won ? PANES - 1 - i : i) < lit ? LAMP : DARK}
                   />
                 ))}
+                <path d={`M${FIRST} ${y + 8}h224`} stroke="#14163a" opacity=".55" strokeWidth={2} />
                 {label(1)}
               </g>
             );
