@@ -145,7 +145,7 @@ export const en: Messages = {
 
   home: {
     title: ['What did your AI', 'cost this year?'],
-    facts: 'Runs locally · uploads totals only · open source',
+    facts: ['Runs locally', 'Uploads totals only', 'Open source'],
     board: 'Leaderboard',
     sampleLink: 'See a sample report',
     sampleTitle: 'Sample',
@@ -157,6 +157,7 @@ export const en: Messages = {
     terminal: 'Terminal',
     copy: 'Copy',
     copied: 'Copied',
+    onComputer: 'Open on your computer',
     sentence: (run) => `Run ${run} for me, then open the link it prints`,
   },
 

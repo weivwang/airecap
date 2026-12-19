@@ -162,7 +162,8 @@ export const zh = {
 
   home: {
     title: ['你今年用 AI 写代码', '花了多少？'],
-    facts: '需在电脑运行 · 只传汇总数字 · 代码开源',
+    /** Under the way in. The first is left out on a phone, where the box above already says it. */
+    facts: ['需在电脑运行', '只传汇总数字', '代码开源'],
     board: '排行榜',
     sampleLink: '看示例报告',
     sampleTitle: '示例',
@@ -174,6 +175,8 @@ export const zh = {
     terminal: '终端',
     copy: '复制',
     copied: '已复制',
+    /** Over the site's address, for someone who opened it on a phone. */
+    onComputer: '在电脑上打开',
     /** The sentence someone pastes to their coding agent; `run` is the command with `--yes`. */
     sentence: (run: string) => `帮我运行 ${run}，然后打开它输出的网址`,
   },

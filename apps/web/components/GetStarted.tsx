@@ -11,10 +11,46 @@ const WAYS = ['ai', 'terminal'] as const;
 export interface Start {
   /** The command to run in a terminal. */
   command: string;
+  /** This site's address. */
+  site: string;
+  /** The visitor is on a phone, where the command cannot run. */
+  phone: boolean;
+}
+
+/** On a phone there is nothing to run: the address to open on a computer, and a button that copies it. */
+function OnComputer({ site }: { site: string }) {
+  const t = useT();
+  const [state, setState] = useState(0);
+  return (
+    <div className="start">
+      <p className="label">{t.start.onComputer}</p>
+      <div className="command">
+        <code>{site.replace(/^https?:\/\//, '')}</code>
+        <button
+          type="button"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(site);
+              setState(1);
+            } catch {
+              setState(2);
+            }
+            setTimeout(() => setState(0), FEEDBACK_MS);
+          }}
+        >
+          {t.share.copyLink[state]}
+        </button>
+      </div>
+    </div>
+  );
 }
 
 /** How to get a report: hand a sentence to the coding agent you already use, or run the command yourself. */
 export function GetStarted({ start }: { start: Start }) {
+  return start.phone ? <OnComputer site={start.site} /> : <Command start={start} />;
+}
+
+function Command({ start }: { start: Start }) {
   const t = useT();
   const [way, setWay] = useState<(typeof WAYS)[number]>(WAYS[0]);
   // `--yes` skips the question the command asks before uploading: pasting the sentence is the answer.

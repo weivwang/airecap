@@ -14,7 +14,7 @@ export default async function HomePage() {
       <div className="pitch">
         <h1>{t.home.title[0]}<br />{t.home.title[1]}</h1>
         <GetStarted start={start} />
-        <p className="sub">{t.home.facts}</p>
+        <p className="sub">{t.home.facts.slice(start.phone ? 1 : 0).join(' · ')}</p>
         <Link className="mine" href="/board">{t.home.board}</Link>
       </div>
       <Link href="/demo" aria-label={t.home.sampleLink}>
