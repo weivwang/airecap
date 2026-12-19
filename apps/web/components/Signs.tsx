@@ -3,6 +3,7 @@ import { CITY_GROUND, seeded } from '@/lib/city';
 import type { Subscription } from '@/lib/subscriptions';
 import { usd } from '@/lib/view';
 import { CardFrame, LABEL_FONT, Stats, WINDOW_LIGHT, type CardProps } from './CardFrame';
+import { useT } from './I18n';
 
 const POLE = 250;
 /** A sign hangs this far from the pole, on an arm. */
@@ -24,6 +25,7 @@ const ems = (name: string) => [...name].reduce((w, c) => w + (c === ' ' ? 0.3 : 
 
 /** The AI subscriptions someone pays for, as lit signs hanging off a pole on a night street. */
 export function Signs({ subscriptions, ...card }: CardProps & { subscriptions: Subscription[] }) {
+  const t = useT();
   const { view } = card;
   const count = subscriptions.length;
   const steps = Math.ceil(count / 2);
@@ -36,7 +38,7 @@ export function Signs({ subscriptions, ...card }: CardProps & { subscriptions: S
   return (
     <CardFrame
       {...card}
-      title={count ? <>今年订阅了<br />{count} 个 AI。</> : <>今年一个 AI<br />都没订阅。</>}
+      title={t.card.signs.title(count)}
       sky={
         <>
           {blocks.map((b) => (
@@ -96,8 +98,8 @@ export function Signs({ subscriptions, ...card }: CardProps & { subscriptions: S
     >
       <Stats
         items={[
-          view.unit === 'usd' ? [usd(view.cost), '按 API 价折算'] : [`${view.tokens.value} ${view.tokens.unit}`, 'token'],
-          [`${view.activeDays} 天`, '活跃天数'],
+          view.unit === 'usd' ? [usd(view.cost), t.card.signs.worth] : [view.tokensCount, t.tokenWord],
+          t.card.signs.active(view.activeDays),
         ]}
       />
     </CardFrame>

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import type { Rhythm, UsageReport, UsageRow } from '../../scanner/src/schema.ts';
 import { derive } from '../src/derive.ts';
 import { modelName, zhBig } from '../src/format.ts';
-import { persona } from '../src/persona.ts';
+import { persona, personaTitle } from '../src/persona.ts';
 
 const row = (date: string, tool: string, cost: number, over: Partial<UsageRow> = {}): UsageRow => ({
   date,
@@ -178,4 +178,22 @@ test('rhythm: the weekday with the most responses', () => {
   heat[2]![15] = 9;
   heat[5]![3] = 4;
   assert.equal(derive(report([row('2026-03-01', 'claude', 1)], quiet({ heat }))).rhythm?.peakWeekday, 2);
+});
+
+test('persona: the same kind in English', () => {
+  const heavy = derive(
+    report([
+      { ...row('2026-03-01', 'claude', 90), cacheRead: 2.7e8 },
+      { ...row('2026-03-01', 'codex', 10), cacheRead: 3e7 },
+    ]),
+  );
+  const zh = persona(heavy);
+  const en = persona(heavy, 'en');
+  assert.equal(en.id, zh.id);
+  assert.notEqual(en.title, zh.title);
+  assert.doesNotMatch(en.title + en.line, /[一-鿿]/);
+  assert.equal(personaTitle(zh.id), zh.title);
+  assert.equal(personaTitle(zh.id, 'en'), en.title);
+  assert.match(en.line, /300M tokens over 1 day\./);
+  assert.equal(personaTitle('nope'), null);
 });

@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { derive } from '../../../packages/insights/src/derive.ts';
 import type { UsageReport, UsageRow } from '../../../packages/scanner/src/schema.ts';
 import { demoReport } from '../lib/demo.ts';
+import { messages } from '../lib/messages/index.ts';
 import { buildView, price, usd } from '../lib/view.ts';
 
 const row = (date: string, tool: string, cost: number): UsageRow => ({
@@ -60,7 +61,7 @@ test('buildView: the sample year names its models and how the favourite changed'
     { months: '3–8 月', model: 'claude-opus-5' },
     { months: '9–12 月', model: 'claude-opus-5-5' },
   ]);
-  assert.match(view.books ?? '', /^约 \d+ 套《哈利·波特》$/);
+  assert.equal(view.written?.whole, true);
   assert.equal(view.cacheHit, '97%');
   assert.ok(Number(view.readPerWrite) > 100);
   assert.equal(view.rhythm?.peakWeekday.startsWith('周'), true);
@@ -68,7 +69,7 @@ test('buildView: the sample year names its models and how the favourite changed'
 
 test('buildView: a year too small for a book, with one model, shows neither', () => {
   const view = buildView(derive(report([row('2026-03-01', 'codex', 5), row('2026-03-04', 'codex', 1)])));
-  assert.equal(view.books, null);
+  assert.equal(view.written, null);
   assert.deepEqual(view.models.tiles.map((t) => t.label), ['最爱']);
   assert.deepEqual(view.models.eras, []);
   assert.deepEqual(view.busiestDay, { date: '3 月 1 日', amount: '$5.00' });
@@ -105,7 +106,7 @@ test('buildView: a month off has no house, even between two months on the same m
 });
 
 test('buildView: what the models wrote, counted in a book everyone knows', () => {
-  assert.deepEqual(buildView(derive(demoReport())).written, { count: '77', unit: '套', book: '《哈利·波特》' });
+  assert.deepEqual(buildView(derive(demoReport())).written, { count: '77', whole: true });
   // Too little for one book says nothing.
   assert.equal(buildView(derive(report([row('2026-03-01', 'claude', 5)]))).written, null);
 });
@@ -120,4 +121,22 @@ test('buildView: the ranking is the five models used most, in the skyline\'s col
   for (const m of view.ranking) if (legend.has(m.model)) assert.equal(m.color, legend.get(m.model));
   assert.equal(new Set(view.ranking.map((m) => m.color)).size, 5);
   assert.match(view.ranking[0]!.tokens, /^[\d.,]+ (万|亿)$/);
+});
+
+test('buildView: the same report in English has English words, units and dates', () => {
+  const insights = derive(demoReport());
+  const zh = buildView(insights);
+  const en = buildView(insights, messages('en'));
+  // The numbers and colours do not depend on the language.
+  assert.equal(en.cost, zh.cost);
+  assert.deepEqual(en.ranking.map((m) => [m.model, m.color, m.ratio]), zh.ranking.map((m) => [m.model, m.color, m.ratio]));
+  assert.deepEqual(en.models.eras, [
+    { months: 'Mar–Aug', model: 'claude-opus-5' },
+    { months: 'Sep–Dec', model: 'claude-opus-5-5' },
+  ]);
+  assert.match(en.tokensText, /^[\d.,]+[KMBT] tokens$/);
+  assert.match(en.busiestDay?.date ?? '', /^[A-Z][a-z]{2} \d+$/);
+  assert.match(en.rhythm?.peakWeekday ?? '', /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)$/);
+  // Nothing built for the page is left in Chinese.
+  assert.doesNotMatch(JSON.stringify(en), /[\u4e00-\u9fff]/);
 });

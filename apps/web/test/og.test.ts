@@ -30,7 +30,7 @@ test('every character a link preview can draw is in the bundled font', () => {
   assert.equal(hanzi.size, 3755);
   const drawable = (c: string) => c.charCodeAt(0) < 0x7f || PUNCTUATION.includes(c) || hanzi.has(c);
 
-  const titles = [...readFileSync(new URL('../../../packages/insights/src/persona.ts', import.meta.url), 'utf8').matchAll(/title: '([^']+)'/g)].map((m) => m[1]!);
+  const titles = [...readFileSync(new URL('../../../packages/insights/src/persona.ts', import.meta.url), 'utf8').matchAll(/title: \{ zh: '([^']+)'/g)].map((m) => m[1]!);
   assert.ok(titles.length >= 8);
   // String literals and JSX text of the preview module and the routes that feed it.
   const sources = ['../lib/og.tsx', '../app/r/[id]/og/route.tsx', '../app/pk/[a]/[b]/og/route.tsx']

@@ -37,13 +37,16 @@ export function metricsOf(insights: Insights): Metrics {
   };
 }
 
-/** What a board row shows beside the name, worked out exactly as the receipt does. */
+/**
+ * What a board row shows beside the name, worked out exactly as the report does. The persona is
+ * kept by its id, so the board can name it in the reader's language.
+ */
 export function listingOf(report: UsageReport, name: string): Listing {
   const insights = derive(report);
   const top = insights.tools[0];
   return {
     name,
-    persona: persona(insights).title,
+    persona: persona(insights).id,
     tool: top ? toolName(top.tool) : '',
   };
 }

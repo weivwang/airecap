@@ -1,11 +1,11 @@
-import { zhDate } from '@insights/format';
+'use client';
+
 import type { Persona } from '@insights/persona';
 import { CITY_GROUND, CITY_WIDTH, roofHeight, type Building } from '@/lib/city';
 import { amount, usd } from '@/lib/view';
 import { CardFrame, LABEL_FONT, WINDOW_LIGHT, type CardProps } from './CardFrame';
+import { useT } from './I18n';
 
-/** What a year of this size is called. The small ones are named kindly: nobody posts a card that calls their year a village. */
-const PLACE = { village: '楼', town: '小镇', city: '城' } as const;
 const BEACON = '#ff4a3d';
 /** The tallest building's label sits on whichever side has room. */
 const LABEL_FLIPS_AT = CITY_WIDTH * 0.45;
@@ -19,6 +19,7 @@ function shape(b: Building): string {
 
 /** The whole year as a skyline: the card people post first. */
 export function City({ persona, ...card }: CardProps & { persona: Persona }) {
+  const t = useT();
   const { view } = card;
   const { city } = view;
   const peak = city.peak;
@@ -26,7 +27,7 @@ export function City({ persona, ...card }: CardProps & { persona: Persona }) {
   return (
     <CardFrame
       {...card}
-      title={<>这是我今年<br />盖的{PLACE[city.scale]}。</>}
+      title={t.card.city.title(city.scale)}
       sky={
         <>
           {city.buildings.map((b) => (
@@ -47,7 +48,7 @@ export function City({ persona, ...card }: CardProps & { persona: Persona }) {
                 fontWeight={600}
                 fill="#f4f1ea"
               >
-                {zhDate(peak.date)} · 最高的一栋
+                {t.card.city.tallest(t.date(peak.date))}
               </text>
             </>
           )}
@@ -59,13 +60,12 @@ export function City({ persona, ...card }: CardProps & { persona: Persona }) {
           <li key={m.name}>
             <i style={{ background: m.color }} />
             <span>{m.name}</span>
-            <b>{amount(m.amount, view.unit)}</b>
+            <b>{amount(m.amount, view.unit, t)}</b>
           </li>
         ))}
       </ul>
       <p>
-        {persona.title} · 活跃 {view.activeDays} 天 ·{' '}
-        {view.unit === 'usd' ? `API 折算 ${usd(view.cost)}` : `${view.tokens.value} ${view.tokens.unit} token`}
+        {t.card.city.line(persona.title, view.activeDays, view.unit === 'usd' ? t.card.city.worth(usd(view.cost)) : view.tokensText)}
       </p>
     </CardFrame>
   );

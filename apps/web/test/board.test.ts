@@ -43,7 +43,8 @@ test('metricsOf and listingOf read what the receipt shows', () => {
   assert.deepEqual(metricsOf(insights), { cost: insights.totalCost, tokens: insights.totalTokens, streak: insights.streak!.days, parallel: 6 });
   const listing = listingOf(demo, '小明');
   assert.deepEqual({ name: listing.name, tool: listing.tool }, { name: '小明', tool: 'Claude Code' });
-  assert.ok(listing.persona.length > 0);
+  // The persona is kept by id, so the board can name it in the reader's language.
+  assert.match(listing.persona, /^[a-z]+$/);
 });
 
 test('compare: each line goes to whoever has more, and a line one side cannot answer is left out', () => {

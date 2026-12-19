@@ -1,5 +1,6 @@
 import type { Insights } from '@insights/derive';
-import { int, usd, zhBig } from '@insights/format';
+import { int, usd } from '@insights/format';
+import { zh, type Messages } from './messages/zh';
 
 export interface PkRow {
   label: string;
@@ -16,26 +17,21 @@ interface Measure {
   format(n: number): string;
 }
 
-const tokens = (n: number) => {
-  const big = zhBig(n);
-  return big.unit ? `${big.value} ${big.unit}` : big.value;
-};
-
-/** What two years are compared on, in receipt order. More is better on every line. */
-const MEASURES: Measure[] = [
-  { label: 'API 标价', value: (i) => (i.priced ? i.totalCost : null), format: usd },
-  { label: 'Token', value: (i) => i.totalTokens, format: tokens },
-  { label: '活跃天数', value: (i) => i.activeDays, format: (n) => `${int(n)} 天` },
-  { label: '最长连续', value: (i) => i.streak?.days ?? 0, format: (n) => `${int(n)} 天` },
-  { label: '凌晨开工', value: (i) => i.rhythm?.lateNights ?? null, format: (n) => `${int(n)} 夜` },
-  { label: 'Agent 峰值', value: (i) => i.rhythm?.peakParallel?.sessions ?? null, format: (n) => `${int(n)} 个` },
+/** What two years are compared on, in report order. More is better on every line. */
+const measures = (t: Messages): Measure[] => [
+  { label: t.board.cost, value: (i) => (i.priced ? i.totalCost : null), format: usd },
+  { label: t.board.tokens, value: (i) => i.totalTokens, format: t.count },
+  { label: t.board.activeDays, value: (i) => i.activeDays, format: (n) => t.days(int(n)) },
+  { label: t.board.streak, value: (i) => i.streak?.days ?? 0, format: (n) => t.days(int(n)) },
+  { label: t.board.lateNights, value: (i) => i.rhythm?.lateNights ?? null, format: (n) => t.board.nights(int(n)) },
+  { label: t.board.parallel, value: (i) => i.rhythm?.peakParallel?.sessions ?? null, format: (n) => t.items(int(n)) },
 ];
 
 /** The lines both reports can answer, and how many each side wins. */
-export function compare(a: Insights, b: Insights): { rows: PkRow[]; score: [number, number] } {
+export function compare(a: Insights, b: Insights, t: Messages = zh): { rows: PkRow[]; score: [number, number] } {
   const rows: PkRow[] = [];
   const score: [number, number] = [0, 0];
-  for (const m of MEASURES) {
+  for (const m of measures(t)) {
     const [va, vb] = [m.value(a), m.value(b)];
     if (va === null || vb === null) continue;
     const win = va > vb ? 'a' : vb > va ? 'b' : null;

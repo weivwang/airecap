@@ -1,39 +1,37 @@
 'use client';
 
 import { useState } from 'react';
+import { useT } from './I18n';
 
 /** How long the button keeps saying the text was copied. */
 const FEEDBACK_MS = 1800;
 
-const WAYS = [
-  { id: 'ai', label: '发给 AI 助手' },
-  { id: 'terminal', label: '终端' },
-] as const;
+const WAYS = ['ai', 'terminal'] as const;
 
 export interface Start {
   /** The command to run in a terminal. */
   command: string;
-  /** A sentence that asks a coding agent to run it. */
-  ask: string;
 }
 
 /** How to get a receipt: hand a sentence to the coding agent you already use, or run the command yourself. */
 export function GetStarted({ start }: { start: Start }) {
+  const t = useT();
   const [way, setWay] = useState<(typeof WAYS)[number]>(WAYS[0]);
-  const text = way.id === 'ai' ? start.ask : start.command;
+  // `--yes` skips the question the command asks before uploading: pasting the sentence is the answer.
   // Inside the sentence the command stays on one line, so `--yes` never splits from it.
   const run = `${start.command} --yes`;
+  const text = way === 'ai' ? t.start.sentence(run) : start.command;
   const [copied, setCopied] = useState(false);
   return (
     <div className="start">
       <div className="seg" role="group">
         {WAYS.map((w) => (
-          <button key={w.id} type="button" aria-pressed={w === way} onClick={() => { setWay(w); setCopied(false); }}>
-            {w.label}
+          <button key={w} type="button" aria-pressed={w === way} onClick={() => { setWay(w); setCopied(false); }}>
+            {w === 'ai' ? t.start.ask : t.start.terminal}
           </button>
         ))}
       </div>
-      <div className={`command ${way.id}`}>
+      <div className={`command ${way}`}>
         <code>
           {text.includes(run) ? (
             <>{text.split(run)[0]}<span>{run}</span>{text.split(run)[1]}</>
@@ -51,7 +49,7 @@ export function GetStarted({ start }: { start: Start }) {
             }
           }}
         >
-          {copied ? '已复制' : '复制'}
+          {copied ? t.start.copied : t.start.copy}
         </button>
       </div>
     </div>

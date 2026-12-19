@@ -2,10 +2,10 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { persona } from '@insights/persona';
 import { Report } from '@/components/Report';
+import { requestMessages } from '@/lib/locale';
 import { OG_SIZE } from '@/lib/og-size';
 import { siteOrigin } from '@/lib/origin';
 import { reportProps } from '@/lib/report-page';
-import { SITE_NAME } from '@/lib/site';
 import { loadReport, loadSubscriptions, standing } from '@/lib/store';
 import { usd } from '@/lib/view';
 
@@ -15,12 +15,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const report = await loadReport(id);
   if (!report) return {};
-  const { insights, view } = await reportProps(report);
-  const { title } = persona(insights);
-  const heading = `${title} · ${SITE_NAME}`;
-  const description =
-    `${view.year} 年用了 ${view.tokens.value} ${view.tokens.unit} token` +
-    (view.unit === 'usd' ? `，按 API 标价值 ${usd(view.cost)}。` : '。');
+  const t = await requestMessages();
+  const { insights, view } = await reportProps(report, t);
+  const { title } = persona(insights, t.locale);
+  const heading = `${title} · ${t.site}`;
+  const description = t.report.summary(view.year, view.tokensText, view.unit === 'usd' ? usd(view.cost) : null);
   const image = { url: `${await siteOrigin()}/r/${id}/og`, ...OG_SIZE };
   return {
     title: heading,
@@ -36,6 +35,10 @@ export default async function ReportPage({ params }: Props) {
   const { id } = await params;
   const report = await loadReport(id);
   if (!report) notFound();
-  const [props, listed, subscriptions] = await Promise.all([reportProps(report), standing(id), loadSubscriptions(id)]);
+  const [props, listed, subscriptions] = await Promise.all([
+    reportProps(report, await requestMessages()),
+    standing(id),
+    loadSubscriptions(id),
+  ]);
   return <Report {...props} id={id} standing={listed} subscriptions={subscriptions} />;
 }

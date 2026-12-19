@@ -3,20 +3,22 @@ import { persona } from '@insights/persona';
 import { GetStarted } from '@/components/GetStarted';
 import { City } from '@/components/City';
 import { demoReport } from '@/lib/demo';
+import { requestMessages } from '@/lib/locale';
 import { reportProps } from '@/lib/report-page';
 
 export default async function HomePage() {
-  const { insights, view, qr, start } = await reportProps(demoReport());
+  const t = await requestMessages();
+  const { insights, view, qr, start } = await reportProps(demoReport(), t);
   return (
     <main className="home">
       <div className="pitch">
-        <h1>你今年用 AI 写代码<br />花了多少？</h1>
+        <h1>{t.home.title[0]}<br />{t.home.title[1]}</h1>
         <GetStarted start={start} />
-        <p className="sub">需在电脑运行 · 只传汇总数字 · 代码开源</p>
-        <Link className="mine" href="/board">排行榜</Link>
+        <p className="sub">{t.home.facts}</p>
+        <Link className="mine" href="/board">{t.home.board}</Link>
       </div>
-      <Link href="/demo" aria-label="看示例报告">
-        <City view={view} persona={persona(insights)} qr={qr} sample />
+      <Link href="/demo" aria-label={t.home.sampleLink}>
+        <City view={view} persona={persona(insights, t.locale)} qr={qr} sample />
       </Link>
     </main>
   );

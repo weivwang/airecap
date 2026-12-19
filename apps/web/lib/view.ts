@@ -1,8 +1,9 @@
 import type { Insights } from '@insights/derive';
-import { int, pct, toolName, zhBig, zhDate } from '@insights/format';
+import { int, pct, toolName } from '@insights/format';
 import type { ModelUse } from '@insights/models';
 import { buildCity, type CityView } from './city';
 import { modelColors, OTHER_COLOR, TOOL_COLORS } from './colors';
+import { zh, type Messages } from './messages/zh';
 
 /** Lines a chart can carry before they stop being told apart. */
 const MAX_SERIES = 4;
@@ -13,7 +14,6 @@ const WORDS_PER_TOKEN = 0.75;
 /** Words in the seven Harry Potter novels, and in the first one. */
 const HARRY_POTTER_WORDS = 1_084_170;
 const FIRST_HARRY_POTTER_WORDS = 76_944;
-const WEEKDAYS = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
 
 /** One model worth pointing at: what it won, its name, and the number that made it win. */
 export interface ModelTile {
@@ -36,6 +36,9 @@ export interface ToolView {
 export interface ReportView {
   year: number;
   tokens: { value: string; unit: string };
+  /** The same in one piece, without and with the word: `1,137 亿`, `1,137 亿 token`. */
+  tokensCount: string;
+  tokensText: string;
   sessions: string;
   activeDays: number;
   /** List-price value in USD; 0 when none of the tools has a list price. */
@@ -63,10 +66,12 @@ export interface ReportView {
   longestBreak: number;
   /** What the models wrote. */
   output: { value: string; unit: string };
-  /** The same as shelves of a book everyone knows; null below one book. */
-  books: string | null;
-  /** That comparison in parts, for a headline: 196, 套, 《哈利·波特》. */
-  written: { count: string; unit: string; book: string } | null;
+  outputCount: string;
+  /**
+   * The same in a book everyone knows: how many times over, and whether that is all seven
+   * Harry Potter novels (`whole`) or only the first. Null below one book.
+   */
+  written: { count: string; whole: boolean } | null;
   /**
    * January to December: the month's most-used model in its card colour, and how the month
    * compares with the busiest one (0..1). Null for a month without a known model.
@@ -100,28 +105,30 @@ const sum = (ns: number[]) => ns.reduce((a, b) => a + b, 0);
 /** Models on the ranking card. */
 const MAX_RANKED = 5;
 
-export function buildView(insights: Insights): ReportView {
+/** The report in the words, units and dates of `t`'s language. */
+export function buildView(insights: Insights, t: Messages = zh): ReportView {
   const indexed = insights.tools.map((t, index) => ({ ...t, index }));
   const named = indexed.filter((t) => TOOL_COLORS[t.tool] && t.share >= MIN_SHARE).slice(0, MAX_SERIES);
   const rest = indexed.filter((t) => !named.includes(t));
   const groups = [
     ...named.map((t) => ({ name: toolName(t.tool), color: TOOL_COLORS[t.tool]!, members: [t] })),
-    ...(rest.length ? [{ name: '其他', color: OTHER_COLOR, members: rest }] : []),
+    ...(rest.length ? [{ name: t.other, color: OTHER_COLOR, members: rest }] : []),
   ];
 
   const unit: Unit = insights.priced ? 'usd' : 'tokens';
   const m = insights.models;
   const tile = (label: string, use: ModelUse | null, note: (use: ModelUse) => string): ModelTile[] =>
     use ? [{ label, model: use.model, note: note(use) }] : [];
-  const perMillion = (use: ModelUse) => `均价 ${price(use.perMillion ?? 0)} / 百万 token`;
+  const perMillion = (use: ModelUse) => t.report.perMillion(price(use.perMillion ?? 0));
+  const amountOf = (n: number) => amount(n, unit, t);
   const words = insights.outputTokens * WORDS_PER_TOKEN;
   const written =
     words >= HARRY_POTTER_WORDS
-      ? { count: int(words / HARRY_POTTER_WORDS), unit: '套', book: '《哈利·波特》' }
+      ? { count: int(words / HARRY_POTTER_WORDS), whole: true }
       : words >= FIRST_HARRY_POTTER_WORDS
-        ? { count: int(words / FIRST_HARRY_POTTER_WORDS), unit: '本', book: '《哈利·波特与魔法石》' }
+        ? { count: int(words / FIRST_HARRY_POTTER_WORDS), whole: false }
         : null;
-  const city = buildCity(insights);
+  const city = buildCity(insights, t.card.city.others);
   // One colour per model on every card: the skyline's models keep theirs, the rest take the next free ones.
   const ranked = m.uses.slice(0, MAX_RANKED);
   const skyline = city.legend.map((entry) => entry.name).filter((name) => m.uses.some((u) => u.model === name));
@@ -134,7 +141,9 @@ export function buildView(insights: Insights): ReportView {
   const r = insights.rhythm;
   return {
     year: insights.year,
-    tokens: zhBig(insights.totalTokens),
+    tokens: t.big(insights.totalTokens),
+    tokensCount: t.count(insights.totalTokens),
+    tokensText: t.tokens(insights.totalTokens),
     sessions: int(insights.sessions),
     activeDays: insights.activeDays,
     cost: insights.totalCost,
@@ -153,26 +162,26 @@ export function buildView(insights: Insights): ReportView {
     favourite: m.favourite?.model ?? '',
     models: {
       tiles: [
-        ...tile('最爱', m.favourite, (u) => `${amount(u.tokens, 'tokens')} token · 用了 ${u.days} 天`),
+        ...tile(t.report.favourite, m.favourite, (u) => t.report.favouriteNote(t.tokens(u.tokens), u.days)),
         // The same model twice says nothing new.
-        ...tile('花钱最多', m.costliest?.model === m.favourite?.model ? null : m.costliest, (u) => usd(u.cost)),
-        ...tile('最便宜', m.cheapest, perMillion),
-        ...tile('最贵', m.dearest, perMillion),
+        ...tile(t.report.costliest, m.costliest?.model === m.favourite?.model ? null : m.costliest, (u) => usd(u.cost)),
+        ...tile(t.report.cheapest, m.cheapest, perMillion),
+        ...tile(t.report.dearest, m.dearest, perMillion),
       ],
       count: m.count,
       eras:
         m.eras.length > 1
-          ? m.eras.map((e) => ({ months: e.from === e.to ? `${e.from} 月` : `${e.from}–${e.to} 月`, model: e.model }))
+          ? m.eras.map((e) => ({ months: t.monthRange(e.from, e.to), model: e.model }))
           : [],
     },
-    busiestDay: insights.busiestDay && { date: zhDate(insights.busiestDay.date), amount: amount(insights.busiestDay.cost, unit) },
-    busiestMonth: insights.busiestMonth && { month: `${insights.busiestMonth.month} 月`, amount: amount(insights.busiestMonth.total, unit) },
+    busiestDay: insights.busiestDay && { date: t.date(insights.busiestDay.date), amount: amountOf(insights.busiestDay.cost) },
+    busiestMonth: insights.busiestMonth && { month: t.month(insights.busiestMonth.month), amount: amountOf(insights.busiestMonth.total) },
     perSession: insights.sessions
-      ? amount((insights.priced ? insights.totalCost : insights.totalTokens) / insights.sessions, unit)
+      ? amountOf((insights.priced ? insights.totalCost : insights.totalTokens) / insights.sessions)
       : '',
     longestBreak: insights.longestBreak,
-    output: zhBig(insights.outputTokens),
-    books: written && `约 ${written.count} ${written.unit}${written.book}`,
+    output: t.big(insights.outputTokens),
+    outputCount: t.count(insights.outputTokens),
     written,
     months: monthTotals.map((total, i) => {
       const era = m.eras.find((e) => e.from <= i + 1 && i + 1 <= e.to);
@@ -184,7 +193,7 @@ export function buildView(insights: Insights): ReportView {
     ranking: ranked.map((u) => ({
       model: u.model,
       color: cityColor.get(u.model) ?? OTHER_COLOR,
-      tokens: amount(u.tokens, 'tokens'),
+      tokens: t.count(u.tokens),
       ratio: u.tokens / ranked[0]!.tokens,
     })),
     readPerWrite: insights.readPerWrite && insights.readPerWrite >= 1 ? int(insights.readPerWrite) : '',
@@ -192,7 +201,7 @@ export function buildView(insights: Insights): ReportView {
     rhythm: r && {
       heat: r.heat,
       peakHour: r.peakHour,
-      peakWeekday: WEEKDAYS[r.peakWeekday] ?? '',
+      peakWeekday: t.weekdays[r.peakWeekday] ?? '',
       lateNights: r.lateNights,
       parallel: r.peakParallel?.sessions ?? 0,
       subagents: r.subagentRuns ? int(r.subagentRuns) : '',
@@ -202,16 +211,9 @@ export function buildView(insights: Insights): ReportView {
   };
 }
 
-/** What a Chinese speaker calls that stretch of the day. */
-export function dayPart(hour: number): string {
-  return hour < 6 ? '凌晨' : hour < 12 ? '上午' : hour < 13 ? '中午' : hour < 18 ? '下午' : '晚上';
-}
-
-/** An amount in the report's unit: `$91,035`, or `1,137 亿` for tokens. */
-export function amount(n: number, unit: Unit): string {
-  if (unit === 'usd') return usd(n);
-  const big = zhBig(n);
-  return big.unit ? `${big.value} ${big.unit}` : big.value;
+/** An amount in the report's unit: `$91,035`, or `1,137 亿` (`113.7B`) for tokens. */
+export function amount(n: number, unit: Unit, t: Messages = zh): string {
+  return unit === 'usd' ? usd(n) : t.count(n);
 }
 
 /** A price per million tokens: `$0.24`, `$13.73`; anything under a cent is `<$0.01`. */

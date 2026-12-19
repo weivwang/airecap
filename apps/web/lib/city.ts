@@ -1,5 +1,6 @@
 import type { Insights } from '@insights/derive';
 import { toolName } from '@insights/format';
+import { zh } from './messages/zh';
 import { modelColors, OTHER_COLOR, TOOL_COLORS } from './colors';
 
 /** The drawing is this wide, and the ground starts this far down; the card scales both. */
@@ -65,7 +66,7 @@ export function seeded(seed: number): () => number {
 }
 
 /** The year as a skyline: time runs left to right, a building is as tall as its busiest day. */
-export function buildCity(insights: Insights): CityView {
+export function buildCity(insights: Insights, others: (count: number) => string = zh.card.city.others): CityView {
   const by = insights.priced ? 'cost' : 'tokens';
   // Buildings are coloured by model; tools that never say which model they ran are coloured by tool.
   const byModel = insights.models.uses.length > 0;
@@ -83,7 +84,7 @@ export function buildCity(insights: Insights): CityView {
   const legend = [
     ...named.map((m, i) => ({ name: m.name, color: colors[i]!, amount: m.amount })),
     ...(rest.length
-      ? [{ name: `其他 ${rest.length} 个`, color: OTHER_COLOR, amount: rest.reduce((a, m) => a + m.amount, 0) }]
+      ? [{ name: others(rest.length), color: OTHER_COLOR, amount: rest.reduce((a, m) => a + m.amount, 0) }]
       : []),
   ];
   /** What a day leaned on most: its top model, or its top tool. */

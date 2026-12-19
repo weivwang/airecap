@@ -1,5 +1,6 @@
 import { CITY_GROUND, seeded } from '@/lib/city';
 import { CardFrame, LABEL_FONT, WINDOW_LIGHT, type CardProps } from './CardFrame';
+import { useT } from './I18n';
 
 const TOWER = 62;
 const GAP = 14;
@@ -7,13 +8,12 @@ const CENTRE = 250;
 /** The tower of a model hardly used is this tall; the favourite adds the rest. */
 const MIN_HEIGHT = 56;
 const EXTRA_HEIGHT = 214;
-/** A model id longer than this many characters is set smaller so it stays on one line. */
-const LONG_NAME = 16;
 /** With one model there is nothing to rank. */
 export const MIN_RANKED = 2;
 
 /** The models of the year on a winners' podium: the favourite in the middle, the rest stepping down either side. */
 export function Rank(card: CardProps) {
+  const t = useT();
   const { ranking } = card.view;
   if (ranking.length < MIN_RANKED) return null;
   const first = ranking[0]!;
@@ -25,12 +25,7 @@ export function Rank(card: CardProps) {
   return (
     <CardFrame
       {...card}
-      title={
-        <>
-          今年最爱<br />
-          <span className={first.model.length > LONG_NAME ? 'fit' : undefined}>{first.model}</span>
-        </>
-      }
+      title={t.card.rank.title(first.model)}
       sky={podium.map((rank, slot) => {
         const m = ranking[rank]!;
         const x = left + slot * (TOWER + GAP);
@@ -66,7 +61,7 @@ export function Rank(card: CardProps) {
             <em>{i + 1}</em>
             <i style={{ background: m.color }} />
             <span>{m.model}</span>
-            <b>{m.tokens} token</b>
+            <b>{m.tokens} {t.tokenWord}</b>
           </li>
         ))}
       </ol>

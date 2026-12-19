@@ -2,6 +2,7 @@
 
 import { toBlob } from 'html-to-image';
 import { useState, type RefObject } from 'react';
+import { useT } from './I18n';
 
 type Action = 'copy' | 'save' | 'link';
 
@@ -31,8 +32,10 @@ export function ShareActions({ card, name }: { card: RefObject<HTMLDivElement | 
     setTimeout(() => setState((s) => (s?.action === action ? null : s)), FEEDBACK_MS);
   }
 
-  const label = (action: Action, idle: string, done: string, failed: string) =>
-    state?.action === action ? (state.ok ? done : failed) : idle;
+  const t = useT();
+  /** `words` is what the button says idle, after it worked, and after it failed. */
+  const label = (action: Action, words: string[]) =>
+    (state?.action === action ? (state.ok ? words[1] : words[2]) : words[0]) ?? '';
 
   return (
     <div className="actions">
@@ -46,7 +49,7 @@ export function ShareActions({ card, name }: { card: RefObject<HTMLDivElement | 
           })
         }
       >
-        {label('copy', '复制图片', '已复制', '复制失败')}
+        {label('copy', t.share.copyImage)}
       </button>
       <button
         type="button"
@@ -62,10 +65,10 @@ export function ShareActions({ card, name }: { card: RefObject<HTMLDivElement | 
           })
         }
       >
-        {label('save', '保存图片', '已保存', '保存失败')}
+        {label('save', t.share.saveImage)}
       </button>
       <button type="button" onClick={() => run('link', () => navigator.clipboard.writeText(window.location.href))}>
-        {label('link', '复制链接', '已复制', '复制失败')}
+        {label('link', t.share.copyLink)}
       </button>
     </div>
   );

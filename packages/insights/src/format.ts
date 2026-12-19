@@ -69,6 +69,23 @@ export function zhBig(n: number): { value: string; unit: string } {
   return { value: grouped.format(Math.round(n)), unit: '' };
 }
 
+/** English magnitude letters: `113.7B`, `3.2T`, `860K`. Returns the number and its letter apart. */
+export function enBig(n: number): { value: string; unit: string } {
+  const steps: [number, string][] = [
+    [1e12, 'T'],
+    [1e9, 'B'],
+    [1e6, 'M'],
+    [1e3, 'K'],
+  ];
+  for (const [size, unit] of steps) {
+    if (n >= size) {
+      const v = n / size;
+      return { value: v >= 100 ? grouped.format(Math.round(v)) : String(+v.toFixed(1)), unit };
+    }
+  }
+  return { value: grouped.format(Math.round(n)), unit: '' };
+}
+
 export function pct(share: number): string {
   const p = share * 100;
   return `${p > 0 && p < 1 ? '<1' : Math.round(p)}%`;
@@ -78,4 +95,17 @@ export function pct(share: number): string {
 export function zhDate(date: string): string {
   const [, m, d] = date.split('-');
   return `${Number(m)} 月 ${Number(d)} 日`;
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** Month 1..12 as `Jan`..`Dec`. */
+export function enMonth(month: number): string {
+  return MONTHS[month - 1] ?? '';
+}
+
+/** `2026-10-23` -> `Oct 23`. */
+export function enDate(date: string): string {
+  const [, m, d] = date.split('-');
+  return `${enMonth(Number(m))} ${Number(d)}`;
 }

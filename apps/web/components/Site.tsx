@@ -1,5 +1,6 @@
 import { CITY_GROUND, seeded } from '@/lib/city';
 import { CardFrame, Stats, WINDOW_LIGHT, type CardProps } from './CardFrame';
+import { useT } from './I18n';
 
 /** Cranes drawn; a bigger crew still gets its real number in the headline. */
 const MAX_CRANES = 8;
@@ -11,6 +12,7 @@ const RIGHT = 448;
 
 /** The busiest moment as a building site: one tower crane per agent working at once. */
 export function Site(card: CardProps) {
+  const t = useT();
   const r = card.view.rhythm;
   if (!r || r.parallel < MIN_CREW) return null;
   const count = Math.min(r.parallel, MAX_CRANES);
@@ -26,7 +28,7 @@ export function Site(card: CardProps) {
   return (
     <CardFrame
       {...card}
-      title={<>最多 {r.parallel} 个<br />Agent 同时开工。</>}
+      title={t.card.site.title(r.parallel)}
       sky={
         <>
           {cranes.map((c, i) => {
@@ -70,8 +72,8 @@ export function Site(card: CardProps) {
     >
       <Stats
         items={[
-          r.subagents && [`${r.subagents} 个`, '共派出子 Agent'],
-          r.longest && [`${r.longest} 小时`, '最长一次对话'],
+          r.subagents && [t.items(r.subagents), t.card.site.subagents],
+          r.longest && [t.hours(r.longest), t.card.site.longest],
         ]}
       />
     </CardFrame>

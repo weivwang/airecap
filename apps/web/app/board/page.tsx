@@ -1,34 +1,35 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { int, zhBig } from '@insights/format';
-import { SITE_NAME } from '@/lib/site';
+import { int } from '@insights/format';
+import { personaTitle } from '@insights/persona';
+import { requestMessages } from '@/lib/locale';
+import type { Messages } from '@/lib/messages';
 import { board, BOARD_METRICS, type BoardMetric, type BoardRow } from '@/lib/store';
 import { usd } from '@/lib/view';
 
-export const metadata: Metadata = { title: `排行榜 · ${SITE_NAME}` };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await requestMessages();
+  return { title: `${t.board.title} · ${t.site}` };
+}
 // The board changes whenever someone joins it.
 export const dynamic = 'force-dynamic';
 
-const TABS: Record<BoardMetric, { label: string; value(row: BoardRow): string }> = {
-  cost: { label: 'API 标价', value: (r) => usd(r.cost) },
-  tokens: {
-    label: 'Token',
-    value: (r) => {
-      const big = zhBig(r.tokens);
-      return big.unit ? `${big.value} ${big.unit}` : big.value;
-    },
-  },
-  streak: { label: '最长连续', value: (r) => `${int(r.streak)} 天` },
-  parallel: { label: 'Agent 峰值', value: (r) => `${int(r.parallel)} 个` },
-};
+const tabs = (t: Messages): Record<BoardMetric, { label: string; value(row: BoardRow): string }> => ({
+  cost: { label: t.board.cost, value: (r) => usd(r.cost) },
+  tokens: { label: t.board.tokens, value: (r) => t.count(r.tokens) },
+  streak: { label: t.board.streak, value: (r) => t.days(int(r.streak)) },
+  parallel: { label: t.board.parallel, value: (r) => t.items(int(r.parallel)) },
+});
 
 export default async function BoardPage({ searchParams }: { searchParams: Promise<{ by?: string | string[] }> }) {
   const asked = (await searchParams).by;
   const by = BOARD_METRICS.find((m) => m === asked) ?? 'cost';
   const rows = await board(by);
+  const t = await requestMessages();
+  const TABS = tabs(t);
   return (
     <main className="board">
-      <h1>排行榜</h1>
+      <h1>{t.board.title}</h1>
       <nav className="seg">
         {BOARD_METRICS.map((m) => (
           <Link key={m} href={m === 'cost' ? '/board' : `/board?by=${m}`} aria-current={m === by ? 'page' : undefined}>
@@ -44,7 +45,7 @@ export default async function BoardPage({ searchParams }: { searchParams: Promis
                 <span className="rank">{i + 1}</span>
                 <span className="who">
                   <b>{r.name}</b>
-                  <small>{r.persona} · {r.tool}</small>
+                  <small>{personaTitle(r.persona, t.locale) ?? r.persona} · {r.tool}</small>
                 </span>
                 <strong>{TABS[by].value(r)}</strong>
               </Link>
@@ -52,9 +53,9 @@ export default async function BoardPage({ searchParams }: { searchParams: Promis
           ))}
         </ol>
       ) : (
-        <p className="sub">还没有人上榜</p>
+        <p className="sub">{t.board.empty}</p>
       )}
-      <Link className="mine" href="/">打一张我的小票</Link>
+      <Link className="mine" href="/">{t.footer.getMine}</Link>
     </main>
   );
 }

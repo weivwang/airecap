@@ -1,0 +1,178 @@
+import { enBig, enDate, enMonth } from '@insights/format';
+import type { Messages } from './zh';
+
+const count = (n: number) => {
+  const big = enBig(n);
+  return `${big.value}${big.unit}`;
+};
+/** `1 day`, `2 days`; the number may already be text such as `1,223`. */
+const many = (n: number | string, word: string) => `${n} ${word}${String(n) === '1' ? '' : 's'}`;
+const clock = (hour: number) => `${hour % 12 || 12} ${hour < 12 ? 'AM' : 'PM'}`;
+
+export const en: Messages = {
+  locale: 'en',
+  site: 'AI Year in Review',
+  description: 'Your year of AI coding tools, as cards you can share.',
+  otherLanguage: { locale: 'zh', label: '中文' },
+
+  big: (n) => enBig(n),
+  count,
+  tokens: (n) => `${count(n)} tokens`,
+  tokenUnit: (magnitude) => `${magnitude} tokens`.trim(),
+  tokenWord: 'tokens',
+  date: (date) => enDate(date),
+  month: (month) => enMonth(month),
+  monthRange: (from, to) => (from === to ? enMonth(from) : `${enMonth(from)}–${enMonth(to)}`),
+  hour: clock,
+  hourParts: (hour) => ({ before: '', value: String(hour % 12 || 12), unit: hour < 12 ? 'AM' : 'PM' }),
+  tick: (hour) => `${hour % 12 || 12}${hour < 12 ? 'a' : 'p'}`,
+  weekdays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+  weekdayInitials: ['M', 'T', 'W', 'T', 'F', 'S', 'S'],
+  days: (n) => many(n, 'day'),
+  hours: (n) => many(n, 'hour'),
+  items: (n) => String(n),
+  unit: { days: 'days', hours: 'hours', nights: 'nights', items: '', agents: 'agents' },
+  other: 'Other',
+
+  card: {
+    head: 'AI YEAR IN REVIEW',
+    sample: 'Sample',
+    qr: 'Build yours',
+    tabs: { city: 'Year', rank: 'Models', lights: 'Hours', street: 'Months', site: 'Agents', books: 'Output', signs: 'Plans' },
+    city: {
+      title: (scale) => [`The ${{ village: 'block', town: 'town', city: 'city' }[scale]} I built`, 'this year.'],
+      tallest: (date) => `${date} · tallest tower`,
+      others: (n) => many(n, 'other'),
+      line: (persona, days, worth) => `${persona} · ${many(days, 'active day')} · ${worth}`,
+      worth: (usd) => `${usd} at API prices`,
+    },
+    rank: { title: (model) => ['Favorite this year', model] },
+    lights: {
+      nights: (n) => [`${many(n, 'late night')},`, 'lights still on.'],
+      brightest: (hour) => ['My lights peak', `at ${hour}.`],
+      peakHour: 'Peak hour',
+      busiestDay: 'Busiest weekday',
+      total: 'Total time',
+    },
+    street: {
+      changed: (n) => ['My main model changed', `${n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`} this year.`],
+      same: ['Same main model', 'all year long.'],
+      stay: (months) => `#1 for ${many(months, 'month')}`,
+    },
+    site: {
+      title: (n) => [`Up to ${many(n, 'agent')}`, 'working at once.'],
+      subagents: 'Subagents spawned',
+      longest: 'Longest session',
+    },
+    books: {
+      title: (n, whole) => [whole ? 'AI wrote the 7' : 'AI wrote the first', whole ? 'Harry Potter books' : 'Harry Potter book', n === '1' ? 'about once.' : `about ${n} times over.`],
+      written: 'Tokens written',
+      read: 'Read per 1 written',
+      cache: 'Cache hit rate',
+    },
+    signs: {
+      title: (n) => (n ? ['This year I paid for', `${many(n, 'AI plan')}.`] : ['This year I paid for', 'no AI plans.']),
+      worth: 'At API prices',
+      active: (days) => [String(days), 'Active days'],
+      pick: 'My AI subscriptions',
+      unsaved: 'Not saved. Try again.',
+    },
+  },
+
+  report: {
+    sample: 'Sample',
+    priced: 'at API prices',
+    unpriced: 'usage this year',
+    sub: (tokens, sessions, days) => `${tokens ? `${tokens} · ` : ''}${many(sessions, 'session')} · ${many(days, 'active day')}`,
+    dailySpend: 'Daily API spend',
+    dailyTokens: 'Daily tokens',
+    busiestDay: 'Biggest day',
+    busiestMonth: 'Biggest month',
+    perSession: 'Per session',
+    longestBreak: 'Longest break',
+    models: (n) => (n > 1 ? `Models · ${n} used` : 'Model'),
+    favourite: 'Favorite',
+    favouriteNote: (tokens, days) => `${tokens} · used on ${many(days, 'day')}`,
+    costliest: 'Top spend',
+    cheapest: 'Cheapest',
+    dearest: 'Priciest',
+    perMillion: (price) => `${price} per million tokens`,
+    byMonth: 'Favorite by month',
+    hours: 'Hours',
+    peakHour: 'Peak hour',
+    busiestWeekday: 'Busiest weekday',
+    lateNights: 'Past midnight',
+    streak: 'Longest streak',
+    boss: 'Playing boss',
+    parallel: 'Peak parallel',
+    subagents: 'Subagents spawned',
+    totalTime: 'Total time',
+    longest: 'Longest session',
+    work: 'What AI did',
+    wrote: 'AI wrote',
+    books: (n, whole) => `about ${n}× ${whole ? 'the whole Harry Potter series' : 'the first Harry Potter book'}`,
+    read: 'Read per token written',
+    cache: 'Cache hit rate',
+    heatLabel: 'Usage by hour of the week',
+    heatAt: (weekday, hour) => `${weekday} ${clock(hour)}`,
+    replies: 'Replies',
+    times: (n) => n,
+    summary: (year, tokens, worth) => `Used ${tokens} in ${year}${worth ? `, worth ${worth} at API prices.` : '.'}`,
+  },
+
+  share: {
+    copyImage: ['Copy image', 'Copied', 'Copy failed'],
+    saveImage: ['Save image', 'Saved', 'Save failed'],
+    copyLink: ['Copy link', 'Copied', 'Copy failed'],
+  },
+
+  footer: {
+    versus: 'Compare with mine',
+    getMine: 'Build mine',
+    rank: (n) => `#${n} on the leaderboard`,
+    leave: 'Leave',
+    leaveFailed: 'Could not leave',
+    nickname: 'Nickname',
+    join: 'Join',
+    joinFailed: 'Could not join',
+    remove: 'Delete report',
+    confirmRemove: 'Confirm delete',
+  },
+
+  home: {
+    title: ['What did your AI', 'cost this year?'],
+    facts: 'Runs locally · uploads totals only · open source',
+    board: 'Leaderboard',
+    sampleLink: 'See a sample report',
+    sampleTitle: 'Sample',
+    notFound: 'Report not found',
+  },
+
+  start: {
+    ask: 'Ask your AI agent',
+    terminal: 'Terminal',
+    copy: 'Copy',
+    copied: 'Copied',
+    sentence: (run) => `Run ${run} for me, then open the link it prints`,
+  },
+
+  board: {
+    title: 'Leaderboard',
+    empty: 'Nobody is here yet',
+    cost: 'At API prices',
+    tokens: 'Tokens',
+    streak: 'Longest streak',
+    parallel: 'Peak agents',
+    activeDays: 'Active days',
+    lateNights: 'Past midnight',
+    nights: (n) => many(n, 'night'),
+  },
+
+  pk: {
+    title: 'AI CODING FACE-OFF',
+    me: 'Me',
+    them: 'Them',
+    scan: 'Scan to build yours',
+    persona: (year) => `${year} PERSONA`,
+  },
+};

@@ -1,5 +1,6 @@
 import { CITY_GROUND, seeded } from '@/lib/city';
 import { CardFrame, Stats, type CardProps } from './CardFrame';
+import { useT } from './I18n';
 
 /** Book covers: the tool colours, plus a plain one. */
 const COVERS = ['#e76624', '#338ced', '#d28e05', '#0aac23', '#9887ef', '#e24d8b', '#149fb5', '#f4f1ea'];
@@ -7,11 +8,10 @@ const COVERS = ['#e76624', '#338ced', '#d28e05', '#0aac23', '#9887ef', '#e24d8b'
 const MIN_PILE = 9;
 const MAX_PILE = 21;
 const CENTRE = 250;
-/** A title longer than this many characters is set smaller so it stays on one line. */
-const LONG_TITLE = 9;
 
 /** What the models wrote, as a pile of a book everyone knows. */
 export function Books(card: CardProps) {
+  const t = useT();
   const { view } = card;
   const w = view.written;
   if (!w) return null;
@@ -38,19 +38,14 @@ export function Books(card: CardProps) {
   return (
     <CardFrame
       {...card}
-      title={
-        <>
-          AI 今年写了<br />约 {w.count} {w.unit}<br />
-          <span className={w.book.length > LONG_TITLE ? 'book fit' : 'book'}>{w.book}</span>
-        </>
-      }
+      title={t.card.books.title(w.count, w.whole)}
       sky={books}
     >
       <Stats
         items={[
-          [`${view.output.value} ${view.output.unit}`, 'AI 写的 token'],
-          view.readPerWrite && [`${view.readPerWrite} 个`, '写 1 个前先读'],
-          view.cacheHit && [view.cacheHit, '缓存命中率'],
+          [view.outputCount, t.card.books.written],
+          view.readPerWrite && [t.items(view.readPerWrite), t.card.books.read],
+          view.cacheHit && [view.cacheHit, t.card.books.cache],
         ]}
       />
     </CardFrame>

@@ -1,5 +1,6 @@
 import { CITY_GROUND } from '@/lib/city';
 import { CardFrame, LABEL_FONT, WINDOW_LIGHT, type CardProps } from './CardFrame';
+import { useT } from './I18n';
 
 /** Twelve lots along a road, January on the left. */
 const LEFT = 34;
@@ -18,6 +19,7 @@ const MAX_LEGEND = 5;
 
 /** The year as a street of twelve houses, each painted in the model that month lived in. */
 export function Street(card: CardProps) {
+  const t = useT();
   const { months } = card.view;
   const lived = months.filter((m) => m !== null);
   if (lived.length < MIN_MONTHS) return null;
@@ -29,7 +31,7 @@ export function Street(card: CardProps) {
   return (
     <CardFrame
       {...card}
-      title={moves ? <>每月主力模型<br />今年换了 {moves} 次。</> : <>每月主力模型<br />今年一直没换。</>}
+      title={moves ? t.card.street.changed(moves) : t.card.street.same}
       sky={
         <>
           <rect x={0} y={FLOOR} width={500} height={ROAD} fill="#0d0e24" />
@@ -44,7 +46,7 @@ export function Street(card: CardProps) {
                 fontSize={10}
                 fill={m ? '#c9c7d6' : '#4d4c66'}
               >
-                {i + 1} 月
+                {t.month(i + 1)}
               </text>
             );
             if (!m) return <g key={i}>{label}</g>;
@@ -71,7 +73,7 @@ export function Street(card: CardProps) {
           <li key={model}>
             <i style={{ background: stay.color }} />
             <span>{model}</span>
-            <b>主力 {stay.months} 个月</b>
+            <b>{t.card.street.stay(stay.months)}</b>
           </li>
         ))}
       </ol>

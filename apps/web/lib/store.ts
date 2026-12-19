@@ -116,7 +116,7 @@ async function owns(client: Client, id: string, key: unknown): Promise<boolean> 
 /** What the owner shows next to their numbers on the board. */
 export interface Listing {
   name: string;
-  /** Persona title and main tool, as their receipt shows them. */
+  /** Persona id (a title, in rows listed before ids were kept) and main tool, as their report shows them. */
   persona: string;
   tool: string;
 }

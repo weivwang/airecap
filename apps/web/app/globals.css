@@ -37,7 +37,7 @@ a { color: inherit; text-decoration: none; }
 .strip .card { width: 100%; }
 .deck .tabs { display: flex; width: max-content; max-width: 100%; margin: 16px auto 0; overflow-x: auto; scrollbar-width: none; }
 .deck .tabs::-webkit-scrollbar { display: none; }
-.deck .tabs button { padding-inline: 13px; }
+.deck .tabs button { padding-inline: 10px; }
 /* The uploader's own choices for the card above. */
 .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 18px; }
 .chips button {
@@ -141,9 +141,8 @@ a { color: inherit; text-decoration: none; }
 .stats { display: flex; gap: calc(var(--u) * 26); }
 .stats dt { font: 700 calc(var(--u) * 17) / 1.2 var(--sans); color: #fff; white-space: nowrap; }
 .stats dd { margin-top: calc(var(--u) * 6); font: 500 calc(var(--u) * 11) / 1 var(--sans); color: #8f8da6; white-space: nowrap; }
-/* A book title opens with 《, whose left half is blank: pull it back to the margin. */
-.city h2 .book { display: inline-block; margin-left: -.42em; }
-.city h2 .fit { font-size: calc(var(--u) * 34); }
+.city h2 span { display: block; white-space: nowrap; }
+.city h2 .hang { margin-left: -.42em; }
 .ground p { margin-top: calc(var(--u) * 11); font: 600 calc(var(--u) * 12) / 1 var(--sans); color: #8f8da6; white-space: nowrap; }
 .city-qr { flex: none; width: calc(var(--u) * 68); text-align: center; font: 500 calc(var(--u) * 10.5) / 1 var(--sans); color: #8f8da6; white-space: nowrap; }
 .city-qr div { padding: calc(var(--u) * 5); border-radius: calc(var(--u) * 7); background: #fff; margin-bottom: calc(var(--u) * 7); }
@@ -200,6 +199,7 @@ a { color: inherit; text-decoration: none; }
   font: 14px var(--sans); color: var(--text-3); background: none; border: 0; padding: 0; cursor: pointer;
 }
 .standing button:hover, .quiet:hover { color: var(--text-2); }
+.site-foot { display: flex; justify-content: center; padding: 8px 20px 36px; }
 
 /* two receipts against each other */
 .versus { display: flex; gap: 12px; margin: 4px 0; text-align: center; }

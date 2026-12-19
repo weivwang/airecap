@@ -6,7 +6,8 @@ import type { ReactElement } from 'react';
 /**
  * Link-preview images. They are drawn on the server from the same numbers the page shows, in one
  * bundled font that holds common Chinese only (see scripts/subset-font.py), so everything written
- * here stays within it and a board name, which could be any character, is never drawn.
+ * here stays within it and a board name, which could be any character, is never drawn. They are
+ * always in Chinese: the apps that fetch them do not say which language their reader speaks.
  */
 
 import { OG_SIZE } from './og-size';

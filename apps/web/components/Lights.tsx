@@ -1,8 +1,7 @@
 import { CITY_GROUND } from '@/lib/city';
-import { dayPart } from '@/lib/view';
 import { CardFrame, LABEL_FONT, Stats, type CardProps } from './CardFrame';
+import { useT } from './I18n';
 
-const DAYS = ['一', '二', '三', '四', '五', '六', '日'];
 /** The block of flats: one floor per weekday, one window per hour. */
 const LEFT = 34;
 const WIDTH = 432;
@@ -22,15 +21,16 @@ const TICKS = [0, 6, 12, 18, 23];
 
 /** The week as one building: a window is lit as brightly as that hour was busy. */
 export function Lights(card: CardProps) {
+  const t = useT();
   const r = card.view.rhythm;
   if (!r) return null;
   const max = Math.max(1, ...r.heat.flat());
-  const hour = `${dayPart(r.peakHour)} ${r.peakHour > 12 ? r.peakHour - 12 : r.peakHour} 点`;
+  const hour = t.hour(r.peakHour);
   const nightOwl = r.lateNights >= NIGHT_OWL;
   return (
     <CardFrame
       {...card}
-      title={nightOwl ? <>{r.lateNights} 个凌晨，<br />灯还亮着。</> : <>{hour}，<br />灯最亮。</>}
+      title={nightOwl ? t.card.lights.nights(r.lateNights) : t.card.lights.brightest(hour)}
       sky={
         <>
           {nightOwl && (
@@ -49,7 +49,7 @@ export function Lights(card: CardProps) {
           {r.heat.map((row, d) => (
             <g key={d}>
               <text x={LEFT + 11} y={TOP + 14 + d * FLOOR + 14} fontFamily={LABEL_FONT} fontSize={11} fill="#8f8da6">
-                {DAYS[d]}
+                {t.weekdayInitials[d]}
               </text>
               {row.map((v, h) => (
                 <g key={h}>
@@ -79,7 +79,7 @@ export function Lights(card: CardProps) {
               fontSize={9.5}
               fill="#8f8da6"
             >
-              {h} 点
+              {t.tick(h)}
             </text>
           ))}
         </>
@@ -87,9 +87,9 @@ export function Lights(card: CardProps) {
     >
       <Stats
         items={[
-          [hour, '最活跃'],
-          r.peakWeekday && [r.peakWeekday, '最肝的一天'],
-          [`${r.activeHours} 小时`, '累计使用时长'],
+          [hour, t.card.lights.peakHour],
+          r.peakWeekday && [r.peakWeekday, t.card.lights.busiestDay],
+          [t.hours(r.activeHours), t.card.lights.total],
         ]}
       />
     </CardFrame>

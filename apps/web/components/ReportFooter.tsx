@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { MAX_NAME } from '@/lib/board';
 import { claim, forget, mine, type Mine } from '@/lib/mine';
+import { useT } from './I18n';
 
 /** How long a button keeps saying that something failed. */
 const FEEDBACK_MS = 1800;
@@ -32,6 +33,7 @@ async function send(method: 'PUT' | 'DELETE', path: string, body: object): Promi
  * to get one.
  */
 export function ReportFooter({ id, standing }: { id: string; standing: Standing | null }) {
+  const t = useT();
   const router = useRouter();
   const [viewer, setViewer] = useState<{ key: string | null; mine: Mine | null } | null>(null);
   const [name, setName] = useState('');
@@ -49,9 +51,9 @@ export function ReportFooter({ id, standing }: { id: string; standing: Standing 
     return (
       <div className="after">
         {my && my.id !== id ? (
-          <Link className="cta" href={`/pk/${my.id}/${id}`}>和 TA PK</Link>
+          <Link className="cta" href={`/pk/${my.id}/${id}`}>{t.footer.versus}</Link>
         ) : (
-          <Link className="mine" href="/">打一张我的小票</Link>
+          <Link className="mine" href="/">{t.footer.getMine}</Link>
         )}
       </div>
     );
@@ -66,12 +68,12 @@ export function ReportFooter({ id, standing }: { id: string; standing: Standing 
     <div className="after">
       {standing ? (
         <p className="standing">
-          <Link href={standing.by === 'cost' ? '/board' : `/board?by=${standing.by}`}>排行榜第 {standing.rank} 名</Link>
+          <Link href={standing.by === 'cost' ? '/board' : `/board?by=${standing.by}`}>{t.footer.rank(standing.rank)}</Link>
           <button
             type="button"
             onClick={async () => ((await send('DELETE', `/api/reports/${id}/board`, { key })) ? router.refresh() : fail())}
           >
-            {failed ? '下榜失败' : '下榜'}
+            {failed ? t.footer.leaveFailed : t.footer.leave}
           </button>
         </p>
       ) : (
@@ -84,8 +86,8 @@ export function ReportFooter({ id, standing }: { id: string; standing: Standing 
             else fail();
           }}
         >
-          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={MAX_NAME} placeholder="昵称" aria-label="昵称" />
-          <button type="submit" aria-pressed="true">{failed ? '上榜失败' : '上榜'}</button>
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={MAX_NAME} placeholder={t.footer.nickname} aria-label={t.footer.nickname} />
+          <button type="submit" aria-pressed="true">{failed ? t.footer.joinFailed : t.footer.join}</button>
         </form>
       )}
       <button
@@ -107,7 +109,7 @@ export function ReportFooter({ id, standing }: { id: string; standing: Standing 
         }}
         onBlur={() => setConfirming(false)}
       >
-        {confirming ? '确认删除' : '删除报告'}
+        {confirming ? t.footer.confirmRemove : t.footer.remove}
       </button>
     </div>
   );

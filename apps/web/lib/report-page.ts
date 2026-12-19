@@ -2,17 +2,18 @@ import type { UsageReport } from '@scanner/schema';
 import { derive } from '@insights/derive';
 import { makeQr } from './qr';
 import { siteOrigin } from './origin';
-import { askAgent, command } from './site';
+import { command } from './site';
+import type { Messages } from './messages';
 import { buildView } from './view';
 
 /** Everything the report component needs for one report. The QR code leads to the home page. */
-export async function reportProps(report: UsageReport) {
+export async function reportProps(report: UsageReport, t: Messages) {
   const insights = derive(report);
   const origin = await siteOrigin();
   return {
     insights,
-    view: buildView(insights),
+    view: buildView(insights, t),
     qr: makeQr(origin),
-    start: { command: command(origin), ask: askAgent(origin) },
+    start: { command: command(origin) },
   };
 }

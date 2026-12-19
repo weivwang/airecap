@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import type { ReportView } from '@/lib/view';
 import { amount } from '@/lib/view';
+import { useT } from './I18n';
 
 const W = 880;
 const H = 340;
@@ -47,6 +48,7 @@ function niceMax(v: number): number {
 }
 
 export function DailyChart({ tools, daily, unit }: Pick<ReportView, 'tools' | 'daily' | 'unit'>) {
+  const t = useT();
   const [hover, setHover] = useState<number | null>(null);
   const { dates, series } = daily;
   const n = dates.length;
@@ -58,10 +60,10 @@ export function DailyChart({ tools, daily, unit }: Pick<ReportView, 'tools' | 'd
     const paths = series.map((values) => monotone(values.map((v, i) => [x(i), y(v)])));
     const months: { x: number; label: string }[] = [];
     dates.forEach((d, i) => {
-      if ((i === 0 || d.endsWith('-01')) && x(i) < W - RIGHT - 24) months.push({ x: x(i), label: `${Number(d.slice(5, 7))} 月` });
+      if ((i === 0 || d.endsWith('-01')) && x(i) < W - RIGHT - 24) months.push({ x: x(i), label: t.month(Number(d.slice(5, 7))) });
     });
     return { top, x, y, paths, months };
-  }, [dates, series, n]);
+  }, [dates, series, n, t]);
 
   if (n === 0) return null;
   const hoverDate = hover === null ? null : dates[hover]!;
@@ -72,7 +74,7 @@ export function DailyChart({ tools, daily, unit }: Pick<ReportView, 'tools' | 'd
         <svg
           viewBox={`0 0 ${W} ${H}`}
           role="img"
-          aria-label={unit === 'usd' ? '每日 API 消耗' : '每日 Token 消耗'}
+          aria-label={unit === 'usd' ? t.report.dailySpend : t.report.dailyTokens}
           onPointerMove={(e) => {
             const box = e.currentTarget.getBoundingClientRect();
             const px = ((e.clientX - box.left) / box.width) * W;
@@ -86,7 +88,7 @@ export function DailyChart({ tools, daily, unit }: Pick<ReportView, 'tools' | 'd
               return (
                 <g key={k}>
                   <line x1={LEFT} x2={W - RIGHT} y1={y(v)} y2={y(v)} />
-                  <text x={LEFT - 10} y={y(v) + 4} textAnchor="end">{amount(v, unit)}</text>
+                  <text x={LEFT - 10} y={y(v) + 4} textAnchor="end">{amount(v, unit, t)}</text>
                 </g>
               );
             })}
@@ -112,19 +114,19 @@ export function DailyChart({ tools, daily, unit }: Pick<ReportView, 'tools' | 'd
                 : { left: `${(x(hover) / W) * 100}%`, marginLeft: 14, top: 8 }
             }
           >
-            <h4>{Number(hoverDate.slice(5, 7))} 月 {Number(hoverDate.slice(8))} 日</h4>
-            {tools.map((t, s) => (
-              <div key={t.name}>
-                <span><i style={{ background: t.color }} />{t.name}</span>
-                <span>{amount(series[s]![hover] ?? 0, unit)}</span>
+            <h4>{t.date(hoverDate)}</h4>
+            {tools.map((tool, s) => (
+              <div key={tool.name}>
+                <span><i style={{ background: tool.color }} />{tool.name}</span>
+                <span>{amount(series[s]![hover] ?? 0, unit, t)}</span>
               </div>
             ))}
           </div>
         )}
       </div>
       <div className="legend">
-        {tools.map((t) => (
-          <span key={t.name}><i style={{ background: t.color }} />{t.name}<b>{amount(t.amount, unit)}</b></span>
+        {tools.map((tool) => (
+          <span key={tool.name}><i style={{ background: tool.color }} />{tool.name}<b>{amount(tool.amount, unit, t)}</b></span>
         ))}
       </div>
     </>
