@@ -7,7 +7,7 @@ import { useT } from './I18n';
 
 const W = 880;
 const H = 340;
-const LEFT = 52;
+const LEFT = 80;
 const RIGHT = 8;
 const TOP = 12;
 const BOTTOM = 30;
@@ -125,9 +125,11 @@ export function DailyChart({ tools, daily, unit }: Pick<ReportView, 'tools' | 'd
         )}
       </div>
       <div className="legend">
-        {tools.map((tool) => (
-          <span key={tool.name}><i style={{ background: tool.color }} />{tool.name}<b>{amount(tool.amount, unit, t)}</b></span>
-        ))}
+        {tools.flatMap((tool) =>
+          (tool.members ?? [{ name: tool.name, amount: amount(tool.amount, unit, t) }]).map((entry) => (
+            <span key={entry.name}><i style={{ background: tool.color }} />{entry.name}<b>{entry.amount}</b></span>
+          )),
+        )}
       </div>
     </>
   );

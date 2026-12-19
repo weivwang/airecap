@@ -4,7 +4,7 @@ import { reportImage } from '@/lib/og';
 import { loadReport } from '@/lib/store';
 import { buildView, usd } from '@/lib/view';
 
-/** The link preview of one report: its headline number, two facts and the persona stamp. */
+/** The link preview of one report: its headline number, two facts and the persona title. */
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }): Promise<Response> {
   const { id } = await params;
   const report = await loadReport(id);

@@ -34,6 +34,7 @@ test('buildView: thin and unknown tools fold into 其他, and the series still a
     ),
   );
   assert.deepEqual(view.tools.map((t) => [t.name, t.amount]), [['Codex', 600], ['Claude Code', 390], ['其他', 10]]);
+  assert.deepEqual(view.tools.map((t) => t.members?.map((m) => m.name)), [undefined, undefined, ['somethingnew', 'Antigravity']]);
   assert.deepEqual(view.daily.dates, ['2026-03-01', '2026-03-02']);
   assert.deepEqual(view.daily.series, [[600, 0], [390, 0], [0, 10]]);
   assert.equal(view.tools.reduce((a, t) => a + t.ratio, 0), 1);

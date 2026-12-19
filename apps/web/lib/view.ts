@@ -30,6 +30,8 @@ export interface ToolView {
   /** Share of the total, 0..1. */
   ratio: number;
   share: string;
+  /** The tools folded into "其他", each by name, so no tool a person used goes unlisted. */
+  members?: { name: string; amount: string }[];
 }
 
 /** What the report page draws. Plain data, so a server component can hand it to the browser. */
@@ -151,7 +153,14 @@ export function buildView(insights: Insights, t: Messages = zh): ReportView {
     tools: groups.map((g) => {
       const ratio = sum(g.members.map((m) => m.share));
       const amount = sum(g.members.map((m) => (insights.priced ? m.cost : m.tokens)));
-      return { name: g.name, color: g.color, amount, ratio, share: pct(ratio) };
+      const members = g.members === rest
+        ? rest.map((m) => ({
+            name: toolName(m.tool),
+            // A tool with no list price still shows what it used, in tokens.
+            amount: insights.priced && m.cost > 0 ? amountOf(m.cost) : t.tokens(m.tokens),
+          }))
+        : undefined;
+      return { name: g.name, color: g.color, amount, ratio, share: pct(ratio), members };
     }),
     daily: {
       dates: insights.daily.map((d) => d.date),

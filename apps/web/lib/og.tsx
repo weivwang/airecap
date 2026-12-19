@@ -10,16 +10,12 @@ import type { ReactElement } from 'react';
  * always in Chinese: the apps that fetch them do not say which language their reader speaks.
  */
 
+import { skyline } from '../components/Skyline';
 import { OG_SIZE } from './og-size';
 
-const BG = '#0d0d0f';
-const TEXT = '#f2f2f2';
-const MUTED = '#9c9c9c';
-const PAPER = '#f4f1ea';
-const STAMP = '#c8281e';
-/** Two stamps and the score share one row of a comparison image. */
-const PK_STAMP = 300;
-
+const GOLD = '#ffcd81';
+const BLUE = '#91d7ff';
+const MUTED = '#c9c7df';
 let font: Promise<Buffer> | undefined;
 
 function loadFont(): Promise<Buffer> {
@@ -39,35 +35,28 @@ async function render(node: ReactElement): Promise<Response> {
   });
 }
 
-function Frame({ label, children }: { label: string; children: ReactElement | ReactElement[] }) {
+function Frame({ label, children }: { label: string; children: ReactElement }) {
   return (
-    <div
-      style={{
-        width: '100%', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between',
-        background: BG, color: TEXT, padding: '64px 72px', fontFamily: 'Noto Sans SC',
-      }}
-    >
+    <div style={{
+      width: '100%', height: '100%', display: 'flex', flexDirection: 'column',
+      backgroundImage: 'linear-gradient(180deg, #070a1c, #191743 65%, #533376)',
+      color: '#f4f1ea', padding: '48px 72px', fontFamily: 'Noto Sans SC',
+    }}>
+      <svg width="1200" height="630" viewBox="0 0 500 262.5" style={{ position: 'absolute', left: 0, top: 0 }}>
+        <path fill="#fff" opacity=".65" d="M170 19h1v1h-1zM380 51h1v1h-1zM209 147h1v1h-1zM335 31h2v2h-2zM465 95h1v1h-1zM49 147h1v1h-1zM233 39h1v1h-1z" />
+        <g transform="translate(0 187.5) scale(1 .75)">{skyline()}</g>
+      </svg>
       <div style={{ display: 'flex', fontSize: 30, color: MUTED, letterSpacing: 2 }}>{label}</div>
-      {children}
+      <div style={{ display: 'flex', height: 292, alignItems: 'center' }}>{children}</div>
     </div>
   );
 }
 
-/** The red persona stamp on a scrap of receipt paper, `width` pixels wide. A longer title shrinks to fit. */
-function Stamp({ year, title, tilt, width = 400 }: { year: number; title: string; tilt: number; width?: number }) {
-  const k = width / 400;
-  const size = Math.min(84, Math.floor(340 / [...title].length)) * k;
+function Persona({ year, title, color = GOLD }: { year: number; title: string; color?: string }) {
   return (
-    <div style={{ display: 'flex', background: PAPER, padding: 28 * k, borderRadius: 6, transform: `rotate(${tilt}deg)` }}>
-      <div
-        style={{
-          display: 'flex', flexDirection: 'column', alignItems: 'center', width, padding: `${18 * k}px 0 ${22 * k}px`,
-          border: `${8 * k}px solid ${STAMP}`, borderRadius: 18 * k, color: STAMP,
-        }}
-      >
-        <div style={{ display: 'flex', fontSize: 24 * k, letterSpacing: 8 * k }}>{year} 年度人格</div>
-        <div style={{ display: 'flex', fontSize: size, lineHeight: 1.25, letterSpacing: 4 * k }}>{title}</div>
-      </div>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: 390 }}>
+      <div style={{ display: 'flex', fontSize: 25, color: MUTED, letterSpacing: 4 }}>{year} 年度人格</div>
+      <div style={{ display: 'flex', color, fontSize: Math.min(76, Math.floor(370 / [...title].length)) }}>{title}</div>
     </div>
   );
 }
@@ -75,14 +64,13 @@ function Stamp({ year, title, tilt, width = 400 }: { year: number; title: string
 export function reportImage(card: { year: number; hero: string; facts: string[]; title: string }): Promise<Response> {
   return render(
     <Frame label={`AI 年度总结 · ${card.year}`}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+      <div style={{ display: 'flex', width: '100%', alignItems: 'center', justifyContent: 'space-between' }}>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <div style={{ display: 'flex', fontSize: card.hero.length > 8 ? 112 : 148, lineHeight: 1.05, letterSpacing: -4 }}>{card.hero}</div>
-          <div style={{ display: 'flex', fontSize: 38, color: MUTED, marginTop: 22 }}>{card.facts.join(' · ')}</div>
+          <div style={{ display: 'flex', fontSize: Math.min(146, Math.floor(960 / card.hero.length)), lineHeight: 1.05, letterSpacing: -4 }}>{card.hero}</div>
+          <div style={{ display: 'flex', fontSize: 32, color: MUTED, marginTop: 22 }}>{card.facts.join(' · ')}</div>
         </div>
-        <Stamp year={card.year} title={card.title} tilt={-6} />
+        <Persona year={card.year} title={card.title} />
       </div>
-      <div style={{ display: 'flex' }} />
     </Frame>,
   );
 }
@@ -90,16 +78,15 @@ export function reportImage(card: { year: number; hero: string; facts: string[];
 export function pkImage(card: { year: number; a: string; b: string; score: [number, number] }): Promise<Response> {
   return render(
     <Frame label={`AI 年度 PK · ${card.year}`}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Stamp year={card.year} title={card.a} tilt={-5} width={PK_STAMP} />
+      <div style={{ display: 'flex', width: '100%', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Persona year={card.year} title={card.a} />
         <div style={{ display: 'flex', fontSize: 120, letterSpacing: -2 }}>
           {card.score[0]}
           <span style={{ color: MUTED, margin: '0 18px' }}>:</span>
           {card.score[1]}
         </div>
-        <Stamp year={card.year} title={card.b} tilt={5} width={PK_STAMP} />
+        <Persona year={card.year} title={card.b} color={BLUE} />
       </div>
-      <div style={{ display: 'flex' }} />
     </Frame>,
   );
 }
@@ -107,11 +94,10 @@ export function pkImage(card: { year: number; a: string; b: string; score: [numb
 export function siteImage(year: number): Promise<Response> {
   return render(
     <Frame label={`AI 年度总结 · ${year}`}>
-      <div style={{ display: 'flex', flexDirection: 'column', fontSize: 104, lineHeight: 1.2, letterSpacing: -3 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', fontSize: 96, lineHeight: 1.2, letterSpacing: -3 }}>
         <div style={{ display: 'flex' }}>你今年用 AI 写代码</div>
-        <div style={{ display: 'flex' }}>花了多少？</div>
+        <div style={{ display: 'flex', color: GOLD }}>花了多少？</div>
       </div>
-      <div style={{ display: 'flex' }} />
     </Frame>,
   );
 }

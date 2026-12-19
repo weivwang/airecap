@@ -2,20 +2,22 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import { skyline } from './Skyline';
+import { ems } from '@/lib/typeset';
 import { mine } from '@/lib/mine';
 import type { PkRow } from '@/lib/pk';
 import { useT } from './I18n';
-import { QrCode, Stamp, type Qr } from './Stamp';
+import { QrCode, type Qr } from './Stamp';
 import { ShareActions } from './ShareActions';
 
 export interface PkSide {
-  /** Persona title, as on that person's receipt. */
+  /** Persona title, as on that person's card. */
   title: string;
   /** The name they chose for the board, when they are on it. */
   name: string | null;
 }
 
-/** Two receipts set against each other, as one card to save and post. */
+/** Two years set against each other, as one card to save and post. */
 export function Pk({
   year, a, b, rows, score, qr, ids,
 }: {
@@ -37,37 +39,34 @@ export function Pk({
 
   return (
     <main className="report">
-      <section className="receipt">
-        <div className="card" ref={card}>
-          <div className="paper-shadow">
-            <div className="paper pk">
-              <h2>{t.pk.title}</h2>
-              <p>{year}</p>
-              <hr />
-              <div className="versus">
-                {[a, b].map((side, i) => (
-                  <div key={i}>
-                    <Stamp caption={t.pk.persona(year)} title={side.title} />
-                    {label(side, i) && <b>{label(side, i)}</b>}
-                  </div>
-                ))}
+      <section className="comparison">
+        <div className="card city pk" ref={card}>
+          <svg className="sky" viewBox="0 0 500 535" aria-hidden="true">
+            <g transform="translate(0 435)">{skyline()}</g>
+          </svg>
+          <p className="city-top"><span>{year} · {t.pk.title}</span><span>{t.pk.persona(year)}</span></p>
+          <div className="versus">
+            {[a, b].map((side, i) => (
+              <div key={i}>
+                <strong style={{ fontSize: `calc(var(--u) * ${Math.min(29, 184 / ems(side.title))})` }}>{side.title}</strong>
+                <b>{label(side, i)}</b>
               </div>
-              <hr />
-              {rows.map((r) => (
-                <div className="row duel" key={r.label}>
-                  <span className={r.win === 'a' ? 'win' : undefined}>{r.a}</span>
-                  <span>{r.label}</span>
-                  <span className={r.win === 'b' ? 'win' : undefined}>{r.b}</span>
-                </div>
-              ))}
-              <hr />
-              <div className="foot">
-                <p className="score">{score[0]}<i>:</i>{score[1]}</p>
-                <div className="qr">
-                  <QrCode qr={qr} />
-                  {t.pk.scan}
-                </div>
+            ))}
+          </div>
+          <div className="duels">
+            {rows.map((r) => (
+              <div className="duel" key={r.label}>
+                <span className={r.win === 'a' ? 'win' : undefined}>{r.a}</span>
+                <span>{r.label}</span>
+                <span className={r.win === 'b' ? 'win' : undefined}>{r.b}</span>
               </div>
+            ))}
+          </div>
+          <div className="ground">
+            <div className="score">{score[0]}<i>:</i><span>{score[1]}</span></div>
+            <div className="city-qr">
+              <div><QrCode qr={qr} /></div>
+              {t.pk.scan}
             </div>
           </div>
         </div>
