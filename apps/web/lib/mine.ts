@@ -36,6 +36,11 @@ export function claim(id: string): string | null {
   return read<Record<string, string>>(KEYS)?.[id] ?? null;
 }
 
+/** Whether this browser holds the key for report `id`: it uploaded it, or has just arrived from the upload. */
+export function holdsKey(id: string): boolean {
+  return new URLSearchParams(window.location.hash.slice(1)).has('k') || Boolean(read<Record<string, string>>(KEYS)?.[id]);
+}
+
 export interface Mine {
   id: string;
 }

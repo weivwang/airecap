@@ -323,7 +323,7 @@ export function Report({
             <GetStarted start={start} />
           ) : (
             <>
-              <ShareActions card={card} before={settle} name={`xiaopiao-${view.year}-${cards[shown]?.key ?? 'city'}`} />
+              <ShareActions card={card} before={settle} kind={cards[shown]?.key ?? 'city'} name={`xiaopiao-${view.year}-${cards[shown]?.key ?? 'city'}`} />
               <ReportFooter id={id} standing={standing} />
             </>
           )}

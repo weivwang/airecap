@@ -36,6 +36,9 @@ if ! /opt/airecap/node/bin/node -v 2>/dev/null | grep -q "^v$NODE_MAJOR\."; then
 fi
 
 [[ -f /etc/airecap.env ]] || printf 'SITE_URL=%s\nDATABASE_URL=file:/var/lib/airecap/reports.db\n' "$SITE" > /etc/airecap.env
+# The key in the address of the page that shows the site's own counts; made once, kept here only.
+grep -q '^STATS_KEY=' /etc/airecap.env || printf 'STATS_KEY=%s\n' "$(head -c 18 /dev/urandom | od -An -tx1 | tr -d ' \n')" >> /etc/airecap.env
+chmod 600 /etc/airecap.env
 mkdir -p /opt/airecap/cache
 chown -R airecap: /opt/airecap/next /opt/airecap/cache
 runuser -u airecap -- env PATH=/opt/airecap/node/bin:/usr/bin:/bin HOME=/opt/airecap/cache SITE_URL="$SITE" \
@@ -54,7 +57,11 @@ rm -rf /opt/airecap/previous
 mv /opt/airecap/next /opt/airecap/app
 systemctl enable --now airecap >/dev/null
 for _ in $(seq 20); do
-  curl -fsS -o /dev/null http://127.0.0.1:3210/ && { echo "revision $REVISION is serving on 127.0.0.1:3210"; exit 0; }
+  curl -fsS -o /dev/null http://127.0.0.1:3210/ && {
+    echo "revision $REVISION is serving on 127.0.0.1:3210"
+    echo "counts: $SITE/stats/$(sed -n 's/^STATS_KEY=//p' /etc/airecap.env)"
+    exit 0
+  }
   sleep 1
 done
 echo "the app did not answer; see: journalctl -u airecap -n 50" >&2

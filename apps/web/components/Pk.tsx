@@ -70,7 +70,7 @@ export function Pk({
             </div>
           </div>
         </div>
-        <ShareActions card={card} name={`xiaopiao-pk-${year}`} />
+        <ShareActions card={card} kind="pk" name={`xiaopiao-pk-${year}`} />
         {me !== null && me < 0 && <div className="after"><Link className="mine" href="/">{t.footer.getMine}</Link></div>}
       </section>
     </main>

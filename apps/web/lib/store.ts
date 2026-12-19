@@ -37,7 +37,8 @@ const ADDED_COLUMNS: Record<string, string> = {
 
 let ready: Promise<Client> | undefined;
 
-function db(): Promise<Client> {
+/** The one connection, with its tables in place. */
+export function db(): Promise<Client> {
   ready ??= (async () => {
     const url = process.env.DATABASE_URL ?? LOCAL_URL;
     if (url === LOCAL_URL) mkdirSync('.data', { recursive: true });
@@ -50,6 +51,10 @@ function db(): Promise<Client> {
       if (!existing.has(column)) await client.execute(`ALTER TABLE reports ADD COLUMN ${column} ${type}`);
     }
     await client.execute('CREATE INDEX IF NOT EXISTS reports_board ON reports (name) WHERE name IS NOT NULL');
+    // The site's own counts (lib/events.ts): how many times a named thing happened on a day.
+    await client.execute(
+      'CREATE TABLE IF NOT EXISTS events (day TEXT NOT NULL, name TEXT NOT NULL, dim TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, name, dim))',
+    );
     return client;
   })();
   // A failed start is retried by the next request rather than cached forever.
@@ -160,6 +165,12 @@ export async function deleteReport(id: string, key: unknown): Promise<boolean> {
   if (!(await owns(client, id, key))) return false;
   await client.execute({ sql: 'DELETE FROM reports WHERE id = ?', args: [id] });
   return true;
+}
+
+/** How many reports there are, and how many of them are on the board. */
+export async function totals(): Promise<{ reports: number; listed: number }> {
+  const row = (await (await db()).execute('SELECT COUNT(*) AS reports, COUNT(name) AS listed FROM reports')).rows[0];
+  return { reports: Number(row?.reports ?? 0), listed: Number(row?.listed ?? 0) };
 }
 
 export type BoardMetric = keyof Metrics;

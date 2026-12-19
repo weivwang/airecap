@@ -12,6 +12,10 @@ cards get posted. Independent project; unrelated to any other codebase on this m
   row or an error message. A server accepts a report only against that schema's allowlist.
   Beside a report the server keeps only the hash of its owner key and, if the owner lists it on
   the board, the name they typed.
+- **The site counts its own use as daily totals and nothing else** (`apps/web/lib/events.ts`): a
+  name from a fixed list (`event-names.ts`) and how many times it happened that day, site-wide.
+  No row per visit, no visitor id, IP address, User-Agent or report id; no third-party analytics.
+  A new thing to count is a new name on that list and a line in the privacy policy.
 - **Tokens and cost for every tool ccusage supports come from ccusage** (`DO_NOT_TRACK=1`).
   Never write a second token parser for a supported tool. A tool ccusage does not support gets
   its own reader under `packages/scanner/src/readers` and yields tokens at cost 0 (no list price).

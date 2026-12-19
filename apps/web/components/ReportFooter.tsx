@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { MAX_NAME } from '@/lib/board';
 import { claim, forget, mine, type Mine } from '@/lib/mine';
+import { track } from '@/lib/track';
 import { useT } from './I18n';
 
 /** How long a button keeps saying that something failed. */
@@ -53,7 +54,7 @@ export function ReportFooter({ id, standing }: { id: string; standing: Standing 
         {my && my.id !== id ? (
           <Link className="cta" href={`/pk/${my.id}/${id}`}>{t.footer.versus}</Link>
         ) : (
-          <Link className="mine" href="/">{t.footer.getMine}</Link>
+          <Link className="mine" href="/" onClick={() => track(['get_mine', ''])}>{t.footer.getMine}</Link>
         )}
       </div>
     );

@@ -499,3 +499,20 @@ button, a, input { -webkit-tap-highlight-color: transparent; }
 @keyframes in-drop { from { opacity: 0; transform: translateY(-46px); } }
 @keyframes in-pop { from { opacity: 0; transform: scale(.72); } }
 @keyframes in-neon { 0% { opacity: 0; } 18% { opacity: 1; } 30% { opacity: .15; } 46% { opacity: .9; } 58% { opacity: .35; } 74%, 100% { opacity: 1; } }
+
+/* ── the site's own counts, for whoever runs it ──────────────────────── */
+.stats-page { width: min(1024px, 100%); min-height: calc(100svh - var(--nav) - var(--foot)); margin: 0 auto; padding: clamp(40px, 8svh, 88px) 22px 96px; }
+.stats-page h1 { font: 600 clamp(36px, 5vw, 56px)/1.1 var(--sans); letter-spacing: -.02em; }
+.stats-page table { width: 100%; margin-top: 40px; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+.stats-page :is(th, td) { padding: 11px 12px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.stats-page :is(th, td):first-child { text-align: left; color: var(--text-2); }
+.stats-page th { font-size: 13px; font-weight: 500; color: var(--text-2); }
+.stats-page td.none { color: var(--text-3); }
+.stats-page tfoot td { font-weight: 600; border-bottom: 0; }
+.stats-page .lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 40px; }
+.stats-page .lists section { background: var(--surface); border-radius: 20px; padding: 22px 24px; }
+.stats-page h2 { font-size: 14px; font-weight: 500; color: var(--text-2); margin-bottom: 10px; }
+.stats-page dl div { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; font-size: 15px; }
+.stats-page dt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stats-page dd { font-variant-numeric: tabular-nums; font-weight: 600; }
+@media (max-width: 760px) { .stats-page table { display: block; overflow-x: auto; } }

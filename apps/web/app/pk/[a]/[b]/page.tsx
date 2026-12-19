@@ -9,6 +9,7 @@ import { OG_SIZE } from '@/lib/og-size';
 import { siteOrigin } from '@/lib/origin';
 import { compare } from '@/lib/pk';
 import { makeQr } from '@/lib/qr';
+import { scanned } from '@/lib/site';
 import { loadReport, standing } from '@/lib/store';
 
 type Props = { params: Promise<{ a: string; b: string }> };
@@ -55,7 +56,7 @@ export default async function PkPage(props: Props) {
       b={pk.right.side}
       rows={rows}
       score={score}
-      qr={makeQr(await siteOrigin())}
+      qr={makeQr(scanned(await siteOrigin()))}
       ids={pk.ids}
     />
   );

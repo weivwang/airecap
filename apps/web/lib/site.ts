@@ -8,3 +8,8 @@ export function command(origin: string): string {
 
 /** Where anyone can read the code of the command and of the site. */
 export const SOURCE_URL = 'https://github.com/weivwang/airecap';
+
+/** What a card's QR code opens: the home page, marked so a scan can be told from a typed address. */
+export function scanned(origin: string): string {
+  return `${origin}/?s=qr`;
+}

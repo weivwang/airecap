@@ -2,6 +2,7 @@
 
 import { toBlob } from 'html-to-image';
 import { useState, type RefObject } from 'react';
+import { track } from '@/lib/track';
 import { useT } from './I18n';
 
 type Action = 'copy' | 'save' | 'link';
@@ -21,10 +22,13 @@ async function cardImage(node: HTMLElement): Promise<Blob> {
 export function ShareActions({
   card,
   name,
+  kind,
   before,
 }: {
   card: RefObject<HTMLDivElement | null>;
   name: string;
+  /** Which card this is, for the count of what gets shared. */
+  kind: string;
   /** Called before the card is turned into an image, to bring it to rest. */
   before?: () => void;
 }) {
@@ -37,6 +41,7 @@ export function ShareActions({
     } catch {
       ok = false;
     }
+    if (ok) track(['share', `${action}:${kind}`]);
     setState({ action, ok });
     setTimeout(() => setState((s) => (s?.action === action ? null : s)), FEEDBACK_MS);
   }

@@ -1,4 +1,4 @@
-// Builds the scanner and puts it at public/cli.tgz, so the site hands out its own command-line
+// Builds the scanner and puts it at .cli/cli.tgz, which app/cli.tgz/route.ts serves, so the site hands out its own command-line
 // tool: `npx <this site>/cli.tgz`. The command a visitor copies can then only ever run the code
 // this site was built from, whatever anyone has published to npm under a similar name.
 import { execFileSync } from 'node:child_process';
@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const web = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const root = path.join(web, '../..');
-const out = path.join(web, 'public');
+const out = path.join(web, '.cli');
 const staging = path.join(web, '.cli-pack');
 
 const npm = (...args) => execFileSync('npm', args, { cwd: root, stdio: ['ignore', 'ignore', 'inherit'] });

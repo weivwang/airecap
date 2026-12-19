@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { I18n } from '@/components/I18n';
+import { PageViews } from '@/components/PageViews';
 import { SiteFoot } from '@/components/SiteFoot';
 import { SiteNav } from '@/components/SiteNav';
 import { requestLocale } from '@/lib/locale';
@@ -28,6 +29,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     <html lang={locale === 'zh' ? 'zh-CN' : 'en'}>
       <body>
         <I18n locale={locale}>
+          <PageViews />
           <SiteNav />
           {children}
           <SiteFoot year={new Date().getFullYear()} />

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { track } from '@/lib/track';
 import { useT } from './I18n';
 
 /** How long the button keeps saying the text was copied. */
@@ -32,6 +33,7 @@ function OnComputer({ site }: { site: string }) {
             try {
               await navigator.clipboard.writeText(site);
               setState(1);
+              track(['copy_command', 'site']);
             } catch {
               setState(2);
             }
@@ -79,6 +81,7 @@ function Command({ start }: { start: Start }) {
             try {
               await navigator.clipboard.writeText(text);
               setCopied(true);
+              track(['copy_command', way]);
               setTimeout(() => setCopied(false), FEEDBACK_MS);
             } catch {
               // The text stays on screen to be selected by hand.

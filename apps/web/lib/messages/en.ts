@@ -260,7 +260,8 @@ export const en: Messages = {
       {
         title: 'Your browser and the network',
         body: [
-          'The site keeps two things in your browser: the language you chose, and the key for managing your own report (deleting it, joining or leaving the leaderboard, choosing your plans). There are no ads, no analytics scripts and no third-party trackers.',
+          'The site keeps three things in your browser: your chosen language, the key for managing your own report (deleting it, joining or leaving the leaderboard, choosing your subscription plans), and the date of your last visit, which stays in your browser so you are only counted once per day.',
+          "We only store aggregate counts: how many people visited each day, how many times each page was opened and each button was clicked, how many times the command was downloaded, and a rough breakdown of visitors by language, by device type (desktop or mobile) and by where they came from (a card's QR code, a direct visit, or the referring site's domain). All counts are site-wide totals, never per report. We do not record who you are, we do not store IP addresses, and no cookie identifies you (the only cookie remembers your language). We wrote the counting code ourselves, and it is in the public repository. There are no ads and no third-party analytics or trackers.",
           'The site is served through Cloudflare, which handles your IP address. We do not record it ourselves.',
         ],
         list: [],

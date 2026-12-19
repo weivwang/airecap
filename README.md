@@ -35,6 +35,11 @@ npm run seed -w @xiaopiao/web                 # 往本机数据库放几个示�
 服务端额外保存的只有两项，都由你自己填：上榜时的昵称，和你在「订阅」卡上从固定清单里勾选的 AI 订阅。
 代码全部开源，可以自己核对。
 
+网站对自己的使用情况只记每天的合计次数（多少人来过、各页面和按钮的次数、命令被下载的次数、访客从哪来），
+不记是谁、不记 IP、不按单份报告统计，也没有第三方统计脚本；能记的事件是一份固定清单
+（[`apps/web/lib/event-names.ts`](apps/web/lib/event-names.ts)）。站长在 `/stats/<STATS_KEY>` 看这些数字，
+`STATS_KEY` 没设置时这个页面不存在；`deploy/deploy.sh` 会在服务器上生成一个并打印地址。
+
 ## 数据从哪来
 
 - token、花费、对话数：本机运行 [ccusage](https://github.com/ryoppippi/ccusage)（关闭它的遥测），数字和其他用量榜一致。

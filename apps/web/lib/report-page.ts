@@ -4,7 +4,7 @@ import { derive } from '@insights/derive';
 import { makeQr } from './qr';
 import { siteOrigin } from './origin';
 import { isPhone } from './phone';
-import { command } from './site';
+import { command, scanned } from './site';
 import type { Messages } from './messages';
 import { buildView } from './view';
 
@@ -15,7 +15,7 @@ export async function reportProps(report: UsageReport, t: Messages) {
   return {
     insights,
     view: buildView(insights, t),
-    qr: makeQr(origin),
+    qr: makeQr(scanned(origin)),
     start: { command: command(origin), site: origin, phone: isPhone((await headers()).get('user-agent')) },
   };
 }
