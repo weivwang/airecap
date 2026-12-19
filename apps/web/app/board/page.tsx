@@ -1,3 +1,4 @@
+import { skyline } from '@/components/Skyline';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { int } from '@insights/format';
@@ -29,7 +30,10 @@ export default async function BoardPage({ searchParams }: { searchParams: Promis
   const TABS = tabs(t);
   return (
     <main className="board">
-      <h1>{t.board.title}</h1>
+      <header>
+        <svg viewBox="0 -10 500 110" aria-hidden="true">{skyline()}</svg>
+        <h1>{t.board.title}</h1>
+      </header>
       <nav className="seg">
         {BOARD_METRICS.map((m) => (
           <Link key={m} href={m === 'cost' ? '/board' : `/board?by=${m}`} aria-current={m === by ? 'page' : undefined}>
