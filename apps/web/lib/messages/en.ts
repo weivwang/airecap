@@ -177,6 +177,73 @@ export const en: Messages = {
     nights: (n) => many(n, 'night'),
   },
 
+  legal: {
+    rights: (year) => `© ${year} AI Year in Review`,
+    privacy: 'Privacy Policy',
+  },
+
+  privacy: {
+    title: 'Privacy Policy',
+    updated: 'Updated December 19, 2026',
+    sections: [
+      {
+        title: 'The counting happens on your computer',
+        body: ['The command only reads the usage records that AI coding tools such as Claude Code and Codex keep on this machine, and adds them up locally.'],
+        list: [
+          'Run in a terminal: it tells you what it is about to send and waits for your confirmation.',
+          'Passing --yes: you have already agreed, so it uploads straight away.',
+          'With --out <file>: it saves the result locally and uploads nothing. Use it to see what would be sent.',
+        ],
+        after: ['The open-source tool ccusage, which does the counting, downloads a public list of model prices. That request sends none of your data.'],
+      },
+      {
+        title: 'Only summary stats are uploaded',
+        body: [],
+        list: [
+          'Tokens used per day, per tool and per model, and their estimated cost at API list prices',
+          'The number of sessions in each tool',
+          'How active each hour of the week was, total time in use, the length and date of your longest session, the most agents running at once, how many sub-agents ran, and how many nights you worked past midnight',
+          'Your computer\'s time zone and the first and last date counted',
+        ],
+        after: [],
+      },
+      {
+        title: 'Never uploaded',
+        body: ['Code, prompts and replies, file names and paths, project and repository names, accounts and keys, or the details of any individual session. The command never sends them, and the server only accepts the fields listed above: an upload carrying anything else is refused whole.'],
+        list: [],
+        after: [],
+      },
+      {
+        title: 'Who can see it',
+        body: [
+          'Your report is kept on our server and is uploaded over HTTPS. Anyone with its link can open it; the link is random and hard to guess.',
+          'The leaderboard is opt-in. Once you join, the name you typed and your report are public; you can leave at any time.',
+          'We do not sell this data or give it to third parties.',
+        ],
+        list: [],
+        after: [],
+      },
+      {
+        title: 'Deleting',
+        body: [
+          'After uploading, the command opens your report in a browser. Open the report again in that browser and choose "Delete report": it is removed from the server. A report you do not delete is kept indefinitely.',
+          'The key that allows this is kept only in that browser. In another browser, or after clearing its data, you can no longer delete the report yourself.',
+        ],
+        list: [],
+        after: [],
+      },
+      {
+        title: 'Your browser and the network',
+        body: [
+          'The site keeps two things in your browser: the language you chose, and the key for managing your own report (deleting it, joining or leaving the leaderboard, choosing your plans). There are no ads, no analytics scripts and no third-party trackers.',
+          'The site is served through Cloudflare, which handles your IP address. We do not record it ourselves.',
+        ],
+        list: [],
+        after: [],
+      },
+    ],
+  },
+
   pk: {
     title: 'AI CODING FACE-OFF',
     me: 'Me',

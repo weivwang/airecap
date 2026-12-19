@@ -11,6 +11,7 @@
   --paper: #f4f1ea;
   --light: #ffce86;
   --nav: 48px;
+  --foot: 52px;
   --ease: cubic-bezier(.28, .11, .32, 1);
   --sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
   --mono: "SF Mono", ui-monospace, Menlo, Consolas, "PingFang SC", "Microsoft YaHei", monospace;
@@ -41,9 +42,30 @@ button, a, input { -webkit-tap-highlight-color: transparent; }
 .nav .brand { font-size: 15px; font-weight: 600; letter-spacing: -.01em; color: var(--text); }
 .nav nav { display: flex; align-items: center; }
 
+/* ── the line at the foot of every page ──────────────────────────────── */
+.foot { height: var(--foot); }
+.foot > div {
+  width: min(1024px, 100%); height: 100%; margin: 0 auto; padding: 0 22px; display: flex; align-items: center; justify-content: space-between; gap: 20px;
+  font-size: 12px; color: var(--text-3); white-space: nowrap;
+}
+.foot a { transition: color .25s; }
+.foot a:hover { color: var(--text); }
+
+/* ── a page of plain reading ─────────────────────────────────────────── */
+.prose { width: min(720px, 100%); min-height: calc(100svh - var(--nav) - var(--foot)); margin: 0 auto; padding: clamp(40px, 8svh, 88px) 24px 96px; }
+.prose h1 { font: 600 clamp(36px, 5vw, 56px)/1.1 var(--sans); letter-spacing: -.02em; }
+.prose .when { margin-top: 14px; font-size: 14px; color: var(--text-3); }
+.prose section { margin-top: 56px; }
+.prose h2 { font: 600 24px/1.25 var(--sans); letter-spacing: -.01em; margin-bottom: 14px; }
+.prose p, .prose li { font-size: 17px; line-height: 1.65; color: var(--text-2); }
+.prose p + p, .prose li + li { margin-top: 10px; }
+.prose ul { padding-left: 1.2em; }
+.prose :is(p + ul, ul + p) { margin-top: 12px; }
+.prose li::marker { color: var(--text-3); }
+
 /* ── a single card on its own page (a comparison) ────────────────────── */
 .report section {
-  min-height: calc(100svh - var(--nav));
+  min-height: calc(100svh - var(--nav) - var(--foot));
   display: flex; flex-direction: column; justify-content: center;
   width: min(920px, 100%); margin: 0 auto; padding: 72px 28px;
 }
@@ -268,8 +290,8 @@ button, a, input { -webkit-tap-highlight-color: transparent; }
 
 /* ── home ────────────────────────────────────────────────────────────── */
 .home {
-  min-height: calc(100svh - var(--nav)); display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: clamp(8px, 3svh, 36px); padding: 0 0 clamp(16px, 5svh, 56px); text-align: center; overflow: hidden;
+  min-height: calc(100svh - var(--nav) - var(--foot)); display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: clamp(8px, 3svh, 36px); padding: 0 0 clamp(0px, 5svh - 34px, 16px); text-align: center; overflow: hidden;
 }
 .home .pitch { width: min(700px, 100%); padding: 0 20px; display: flex; flex-direction: column; align-items: center; }
 .home h1 { font-size: clamp(40px, min(5.6vw, 11.4svh - 27px), 76px); font-weight: 600; letter-spacing: -.022em; line-height: 1.1; margin-bottom: clamp(18px, 4svh, 40px); }
@@ -282,7 +304,7 @@ button, a, input { -webkit-tap-highlight-color: transparent; }
 /* The sample cards as a strip of film, seen at an angle: it runs off both edges of the page,
    and the frame in the gate, mid-page, is the lit one. */
 .film {
-  --frame: clamp(124px, 30svh - 72px, 236px); --gap: calc(var(--frame) * .07); --holes: calc(var(--frame) * .1);
+  --frame: clamp(120px, 30svh - 84px, 230px); --gap: calc(var(--frame) * .07); --holes: calc(var(--frame) * .1);
   display: block; width: 100%; padding: calc(var(--frame) * .22) 0 calc(var(--frame) * .12); perspective: 1400px; perspective-origin: 50% 50%;
   -webkit-mask: linear-gradient(90deg, #0000, #000 16%, #000 84%, #0000); mask: linear-gradient(90deg, #0000, #000 16%, #000 84%, #0000);
 }
@@ -315,7 +337,7 @@ button, a, input { -webkit-tap-highlight-color: transparent; }
 
 
 /* ── board ───────────────────────────────────────────────────────────── */
-.board { width: min(760px, 100%); margin: 0 auto; padding: 40px 20px 96px; display: flex; flex-direction: column; align-items: center; }
+.board { width: min(760px, 100%); min-height: calc(100svh - var(--nav) - var(--foot)); margin: 0 auto; padding: 40px 20px 96px; display: flex; flex-direction: column; align-items: center; }
 .board header {
   width: 100%; text-align: center; position: relative; padding: 44px 0 104px; margin-bottom: 28px;
   border-radius: 28px; overflow: hidden; background: linear-gradient(#0b0d24, #33235a);

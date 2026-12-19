@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { I18n } from '@/components/I18n';
+import { SiteFoot } from '@/components/SiteFoot';
 import { SiteNav } from '@/components/SiteNav';
 import { requestLocale } from '@/lib/locale';
 import { messages } from '@/lib/messages';
@@ -29,6 +30,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <I18n locale={locale}>
           <SiteNav />
           {children}
+          <SiteFoot year={new Date().getFullYear()} />
         </I18n>
       </body>
     </html>
