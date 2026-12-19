@@ -167,7 +167,7 @@ export const zh = {
   },
 
   home: {
-    title: ['你今年用 AI 写代码', '花了多少？'],
+    title: ['你的 AI 使用', '年度总结'],
     /** Under the way in. The first is left out on a phone, where the box above already says it. */
     facts: ['需在电脑运行', '只传汇总数字', '代码开源'],
     board: '排行榜',

@@ -95,8 +95,8 @@ export function siteImage(year: number): Promise<Response> {
   return render(
     <Frame label={`AI 年度总结 · ${year}`}>
       <div style={{ display: 'flex', flexDirection: 'column', fontSize: 96, lineHeight: 1.2, letterSpacing: -3 }}>
-        <div style={{ display: 'flex' }}>你今年用 AI 写代码</div>
-        <div style={{ display: 'flex', color: GOLD }}>花了多少？</div>
+        <div style={{ display: 'flex' }}>你的 AI 使用</div>
+        <div style={{ display: 'flex', color: GOLD }}>年度总结</div>
       </div>
     </Frame>,
   );
