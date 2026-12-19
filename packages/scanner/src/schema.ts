@@ -54,8 +54,8 @@ export interface Rhythm {
   /** The longest single conversation, first response to last, with gaps over 30 minutes cut out. */
   longestSession: { minutes: number; date: string } | null;
   /**
-   * The most conversations with a response inside the same 5-minute slot (sub-agents excluded):
-   * how many agents were running at once at the busiest moment.
+   * The most agents with a response inside the same 5-minute slot, conversations and the
+   * sub-agents they spawned alike: how many were running at once at the busiest moment.
    */
   peakParallel: { sessions: number; date: string } | null;
   /** Sub-agent runs spawned over the window. */

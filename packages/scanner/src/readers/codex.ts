@@ -82,7 +82,8 @@ export const codexReader: Reader = {
   },
   read(roots, opts) {
     return scanFiles(roots, [
-      { directory: 'sessions', matches: name => /^rollout-.*\.jsonl$/.test(name) },
+      // Codex compresses older conversations where they lie, so both forms are found in `sessions` too.
+      { directory: 'sessions', matches: name => /^rollout-.*\.jsonl(?:\.zst)?$/.test(name) },
       { directory: 'archived_sessions', depth: 0, matches: name => /^rollout-.*\.jsonl(?:\.zst)?$/.test(name) },
     ], opts, path => readFile(path, opts.stats));
   },

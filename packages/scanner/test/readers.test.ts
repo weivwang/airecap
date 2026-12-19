@@ -153,6 +153,16 @@ test('Codex reads zstd through the JSONL splitter', {
   assert.deepEqual(events.map(e => e.sessionKey), [session, session]);
 });
 
+test('Codex reads a conversation it compressed where it lies, under sessions', {
+  skip: typeof zstd.zstdCompressSync !== 'function',
+}, async t => {
+  const { home, write } = fixture(t);
+  write(active + '.zst', zstd.zstdCompressSync!(Buffer.from([record('kept'), record('too')].map(r => JSON.stringify(r)).join('\n'))));
+  const { events, stats } = await read(codexReader, [home]);
+  assert.deepEqual(stats, { files: 1, skipped: 0 });
+  assert.equal(events.length, 2);
+});
+
 test('broken or unsupported zstd counts as skipped and other files still work', async t => {
   const { home, write } = fixture(t);
   write(active, [record('good')]);

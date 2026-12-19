@@ -12,7 +12,10 @@ interface Options {
 interface Span {
   first: number;
   last: number;
+  /** The conversation itself answered in this slot. */
   main: boolean;
+  /** The sub-agents of the conversation that answered in this slot; '' is one the log does not name. */
+  agents?: Set<string>;
 }
 
 interface ToolState {
@@ -82,9 +85,12 @@ export async function aggregateRhythm(
     }
     span.first = Math.min(span.first, ts);
     span.last = Math.max(span.last, ts);
+    // Everyone at work in the slot counts once: each conversation, and each sub-agent it spawned.
     let parallel = slots.get(slot) ?? 0;
-    if (!subagent && !span.main) {
-      span.main = true;
+    const worker = subagentKey ?? '';
+    if (subagent ? !span.agents?.has(worker) : !span.main) {
+      if (subagent) (span.agents ??= new Set()).add(worker);
+      else span.main = true;
       parallel++;
       if (!peakParallel || parallel > peakParallel.sessions ||
           (parallel === peakParallel.sessions && slot < peakSlot)) {

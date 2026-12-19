@@ -65,7 +65,7 @@ test('CLI combines default homes and --dir without disclosing log contents or pa
   heat[6]![22] = 6;
   assert.deepEqual(report.rhythm, {
     heat, activeMinutes: 5, lateNights: 0, subagentRuns: 1,
-    peakParallel: { date: '2024-06-02', sessions: 2 },
+    peakParallel: { date: '2024-06-02', sessions: 3 },
     longestSession: { date: '2024-06-02', minutes: 0 },
   });
   assert.equal(report.skipped, 1);

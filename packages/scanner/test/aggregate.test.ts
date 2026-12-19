@@ -36,7 +36,7 @@ test('local bounds, Monday heat and late nights use the requested zone', async (
   ), opts))?.lateNights, 2);
 });
 
-test('out-of-order sessions include agent time, cut gaps over 30 minutes, and count main sessions once', async () => {
+test('out-of-order sessions include agent time, cut gaps over 30 minutes, and count each conversation and sub-agent once', async () => {
   const child = { subagent: true, subagentKey: 'worker' };
   const events = [
     event('03T10:00'), event('03T10:02', child), event('03T10:32', child),
@@ -50,7 +50,8 @@ test('out-of-order sessions include agent time, cut gaps over 30 minutes, and co
   assert.ok(report);
   assert.deepEqual(await aggregateRhythm(stream(...events.reverse()), opts), report);
   assert.deepEqual(report.longestSession, { date: '2024-06-03', minutes: 64 });
-  assert.deepEqual(report.peakParallel, { date: '2024-06-03', sessions: 3 });
+  // Three conversations, the named sub-agent in two of them, and one the log does not name.
+  assert.deepEqual(report.peakParallel, { date: '2024-06-03', sessions: 6 });
   assert.equal(report.activeMinutes, 20);
   assert.equal(report.subagentRuns, 2);
 });
@@ -74,7 +75,7 @@ test('empty and out-of-window events give null, agent-only events still have rhy
     event('03T17:00', { subagent: true, subagentKey: 'one' }),
   ), opts);
   assert.ok(agents);
-  assert.equal(agents.peakParallel, null);
+  assert.deepEqual(agents.peakParallel, { date: '2024-06-03', sessions: 1 });
   assert.equal(agents.activeMinutes, 5);
   assert.equal(agents.lateNights, 0);
 });
