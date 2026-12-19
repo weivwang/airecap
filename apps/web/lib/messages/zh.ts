@@ -51,7 +51,7 @@ export const zh = {
     head: 'AI 使用年度总结',
     sample: '示例',
     qr: '也来盖一座',
-    tabs: { city: '全年', rank: '最爱', lights: '作息', street: '每月', site: '并行', books: '产出', signs: '订阅' },
+    tabs: { city: '全年', rank: '最爱', lights: '作息', street: '每月', site: '并行', books: '产出', signs: '订阅', persona: '人格' },
     city: {
       title: (scale: 'village' | 'town' | 'city') => ['这是我今年', `盖的${{ village: '楼', town: '小镇', city: '城' }[scale]}。`],
       tallest: (date: string) => `${date} · 最高的一栋`,
@@ -91,6 +91,11 @@ export const zh = {
       active: (days: number): [string, string] => [`${days} 天`, '活跃天数'],
       pick: '我订阅的 AI',
       unsaved: '没保存上，再点一次',
+    },
+    persona: {
+      title: (name: string) => ['我的年度人格', name],
+      /** The opposite type, by code and name. */
+      nemesis: (code: string, name: string) => `天敌 · ${code} ${name}`,
     },
   },
 

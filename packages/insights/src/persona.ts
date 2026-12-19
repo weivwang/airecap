@@ -1,150 +1,253 @@
 import type { Insights } from './derive.ts';
-import { enBig, pct, toolName, zhBig } from './format.ts';
 import { DEFAULT_LOCALE, type Locale } from './locale.ts';
 
+type Text = Record<Locale, string>;
+
+/** One end of an axis: its letter in the type code, and what it is called. */
+export interface Pole {
+  letter: string;
+  name: string;
+}
+
+export interface Axis {
+  /** Both ends, always in the same order. */
+  poles: [Pole, Pole];
+  /** Which end the year leans to. */
+  won: 0 | 1;
+  /** How far it leans: 0.5 is a coin toss, 1 is all the way. */
+  lean: number;
+}
+
 /**
- * The offline persona: picked by rules, written from templates. The hosted report replaces the
- * title and line with model-written copy (fed the same facts plus a curated list of current
- * memes); this is what shows when that call is unavailable, and what decides the persona's kind.
+ * The year as a four-letter type, one letter per axis, in the manner of a personality test:
+ * sixteen types, each with a name and a line. Picked by rules from the same numbers the report
+ * shows, so two people with the same year get the same type.
  */
 export interface Persona {
+  /** The code in lower case; what the board stores. */
   id: string;
+  /** Four letters, such as `NPBG`. */
+  code: string;
   title: string;
   line: string;
-  /** Titles of the other kinds that also fit, strongest first, at most two. */
-  alsoFits: string[];
+  axes: Axis[];
+  /** The type with every letter the other way. */
+  nemesis: { code: string; title: string };
 }
-
-interface Facts {
-  insights: Insights;
-}
-
-interface Kind {
-  id: string;
-  title: Record<Locale, string>;
-  /** How strongly the facts fit, 0..1. */
-  fit(f: Facts): number;
-  line: Record<Locale, (f: Facts) => string>;
-}
-
-/** A token count as each language says it: `3 亿 token`, `300M tokens`. */
-const zhTokens = (n: number) => {
-  const t = zhBig(n);
-  return `${t.value} ${t.unit} token`;
-};
-/** English plural: `1 day`, `2 days`. */
-const many = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
-const enTokens = (n: number) => {
-  const t = enBig(n);
-  return `${t.value}${t.unit} tokens`;
-};
 
 const clamp = (n: number) => Math.max(0, Math.min(1, n));
 
-const KINDS: Kind[] = [
+/** `value` on a 0..1 scale where `mid` is the tipping point: `none` and below is 0, `full` and above is 1. */
+const scale = (value: number, none: number, mid: number, full: number) =>
+  value >= mid ? 0.5 + 0.5 * clamp((value - mid) / (full - mid)) : 0.5 * clamp((value - none) / (mid - none));
+
+/** The hours that count as night: ten in the evening until six. */
+const NIGHT_HOURS = [22, 23, 0, 1, 2, 3, 4, 5];
+
+interface AxisKind {
+  poles: [{ letter: string; name: Text }, { letter: string; name: Text }];
+  /** How far the year leans to the first pole, 0..1; from 0.5 up it is the first. */
+  score(insights: Insights): number;
+}
+
+const AXES: AxisKind[] = [
   {
-    id: 'foreman',
+    poles: [
+      { letter: 'N', name: { zh: '熬夜', en: 'Night' } },
+      { letter: 'D', name: { zh: '白天', en: 'Day' } },
+    ],
+    // A fifth of all responses at night tips it; an office day leaves a few percent there.
+    score: ({ rhythm }) => {
+      if (!rhythm) return 0;
+      let all = 0;
+      let night = 0;
+      for (const row of rhythm.heat) {
+        row.forEach((n, hour) => {
+          all += n;
+          if (NIGHT_HOURS.includes(hour)) night += n;
+        });
+      }
+      return all ? scale(night / all, 0, 0.2, 0.5) : 0;
+    },
+  },
+  {
+    poles: [
+      { letter: 'L', name: { zh: '专一', en: 'Loyal' } },
+      { letter: 'P', name: { zh: '花心', en: 'Player' } },
+    ],
+    // Three tokens in five on one model is loyal. Without model names, the tools stand in.
+    score: ({ models, tools }) => {
+      const known = models.uses.reduce((sum, use) => sum + use.tokens, 0);
+      const share = known ? models.uses[0]!.tokens / known : (tools[0]?.share ?? 1);
+      return scale(share, 0.3, 0.6, 0.9);
+    },
+  },
+  {
+    poles: [
+      { letter: 'B', name: { zh: '带队', en: 'Boss' } },
+      { letter: 'H', name: { zh: '单干', en: 'Hands-on' } },
+    ],
+    // Two or three sessions open is ordinary; four at once is handing the work out.
+    score: ({ rhythm }) => scale(rhythm?.peakParallel?.sessions ?? 1, 1, 4, 8),
+  },
+  {
+    poles: [
+      { letter: 'G', name: { zh: '卷王', en: 'Grind' } },
+      { letter: 'C', name: { zh: '佛系', en: 'Chill' } },
+    ],
+    // By order of magnitude: five billion tokens a year tips it, a hundred billion is all the way.
+    score: ({ totalTokens }) => scale(Math.log10(Math.max(1, totalTokens)), 8, Math.log10(5e9), 11),
+  },
+];
+
+const KINDS: Record<string, { title: Text; line: Text }> = {
+  NLBG: {
+    title: { zh: '通宵包工头', en: 'Graveyard Foreman' },
+    line: {
+      zh: '半夜带着一队 Agent 赶工，只认一个模型，烧得比谁都猛。',
+      en: 'Runs a crew of agents past midnight, trusts one model, burns more than anyone.',
+    },
+  },
+  NLBC: {
+    title: { zh: '夜班派单员', en: 'Midnight Dispatcher' },
+    line: {
+      zh: '夜里把活派给认准的那个模型，自己转身就去睡了。',
+      en: 'Hands the night’s work to one trusted model, then goes to bed.',
+    },
+  },
+  NLHG: {
+    title: { zh: '凌晨纯爱战士', en: '3 a.m. Loyalist' },
+    line: {
+      zh: '天不亮不收工，一年下来只跟一个模型死磕。',
+      en: 'Up until dawn, all year, arguing with the same model.',
+    },
+  },
+  NLHC: {
+    title: { zh: '深夜树洞客', en: 'Midnight Pen Pal' },
+    line: {
+      zh: '夜深了才想起它，聊得不多，但只找它一个。',
+      en: 'Checks in only late at night. Not often, always the same model.',
+    },
+  },
+  NPBG: {
+    title: { zh: '不夜城城主', en: 'Night City Mayor' },
+    line: {
+      zh: '半夜开着一队 Agent，谁新用谁，整座城的灯都是你点的。',
+      en: 'A crew of agents at midnight, whichever model is newest. Every light in town is yours.',
+    },
+  },
+  NPBC: {
+    title: { zh: '深夜面试官', en: 'Midnight Recruiter' },
+    line: {
+      zh: '半夜把各家模型叫来排队干活，试完一轮就散会。',
+      en: 'Lines up every model for a late-night tryout, then calls it a night.',
+    },
+  },
+  NPHG: {
+    title: { zh: '爆肝海王', en: 'Sleepless Player' },
+    line: {
+      zh: '通宵亲自上阵，模型换了一个又一个，额度全刷爆。',
+      en: 'All-nighters, hands on the keys, jumping model to model, burning through quota.',
+    },
+  },
+  NPHC: {
+    title: { zh: '午夜试吃员', en: 'Late-night Dabbler' },
+    line: {
+      zh: '半夜睡不着就试试新模型，试完就走，从不留恋。',
+      en: 'Can’t sleep, tries a new model, leaves. No strings attached.',
+    },
+  },
+  DLBG: {
+    title: { zh: '流水线厂长', en: 'Factory Boss' },
+    line: {
+      zh: '白天一队 Agent 排班开工，全厂只用一个模型，产量惊人。',
+      en: 'Agents on shifts all day, one model for the whole plant, output through the roof.',
+    },
+  },
+  DLBC: {
     title: { zh: '甩手掌柜', en: 'Hands-off Boss' },
-    // Two at once is ordinary; nine is a crew.
-    fit: ({ insights }) => clamp(((insights.rhythm?.peakParallel?.sessions ?? 1) - 1) / 8),
     line: {
-      zh: ({ insights }) => `最多同时指挥 ${insights.rhythm?.peakParallel?.sessions ?? 0} 个 Agent 干活，自己主要负责审批。`,
-      en: ({ insights }) => `Ran up to ${many(insights.rhythm?.peakParallel?.sessions ?? 0, 'agent')} at once and mostly just approved things.`,
+      zh: '活都派给信得过的那个模型，自己到点下班，从不加班。',
+      en: 'Delegates everything to one trusted model and clocks out on time.',
     },
   },
-  {
-    id: 'nightowl',
-    title: { zh: '凌晨守夜人', en: 'Night Watch' },
-    // A quarter of all responses landing before 6 a.m. is as nocturnal as it gets.
-    fit: ({ insights }) => clamp((insights.rhythm?.nightShare ?? 0) / 0.25),
+  DLHG: {
+    title: { zh: '纯爱卷王', en: 'Monogamous Grinder' },
     line: {
-      zh: ({ insights }) => `${insights.rhythm?.lateNights ?? 0} 个凌晨还在开工，别人已经睡了，你和 AI 正对齐北美时区。`,
-      en: ({ insights }) => `Still working past midnight on ${many(insights.rhythm?.lateNights ?? 0, 'night')}. Everyone else was asleep; you and AI kept another time zone.`,
+      zh: '白天亲自上阵，只认一个模型，硬是把它用到冒烟。',
+      en: 'Hands-on, nine to five, one model only, run until it smokes.',
     },
   },
-  {
-    id: 'balancer',
-    title: { zh: '模型海王', en: 'Model Player' },
-    fit: ({ insights }) =>
-      insights.tools.length < 2 ? 0 : clamp((1 - (insights.tools[0]?.share ?? 1)) / 0.45),
+  DLHC: {
+    title: { zh: '养生手艺人', en: 'Slow-code Artisan' },
     line: {
-      zh: ({ insights: { tools: [a, b] } }) => `${toolName(a!.tool)} 和 ${toolName(b!.tool)} 换着用，大人不做选择，谁聪明跟谁走。`,
-      en: ({ insights: { tools: [a, b] } }) => `Back and forth between ${toolName(a!.tool)} and ${toolName(b!.tool)}. Why choose? Whichever is smarter today wins.`,
+      zh: '不熬夜，不贪多，一个模型慢慢用，绝不铺摊子。',
+      en: 'No late nights, no excess: one model, used sparingly, no sprawling setup.',
     },
   },
-  {
-    id: 'loyal',
-    title: { zh: '纯爱战士', en: 'One True Love' },
-    fit: ({ insights }) => clamp(((insights.tools[0]?.share ?? 0) - 0.8) / 0.2),
+  DPBG: {
+    title: { zh: '赛博资本家', en: 'Cyber Tycoon' },
     line: {
-      zh: ({ insights: { tools: [top] } }) => `全年 ${pct(top!.share)} 都给了 ${toolName(top!.tool)}，别家发布会一眼没看。`,
-      en: ({ insights: { tools: [top] } }) => `${pct(top!.share)} of the year went to ${toolName(top!.tool)}. Never even watched the other launches.`,
+      zh: '白天各家模型同时开工，谁聪明用谁，烧钱不眨眼。',
+      en: 'Hires every model at once, picks whichever is smartest, burns tokens without blinking.',
     },
   },
-  {
-    id: 'weekend',
-    title: { zh: '周末开工王', en: 'Weekend Warrior' },
-    // Two days in seven is the even share; it only counts well above that.
-    fit: ({ insights }) => clamp(((insights.rhythm?.weekendShare ?? 0) - 0.3) / 0.2),
+  DPBC: {
+    title: { zh: '端水大师', en: 'Quota Diplomat' },
     line: {
-      zh: ({ insights }) => `周末用量占 ${pct(insights.rhythm?.weekendShare ?? 0)}，工作日写公司的代码，周末才轮到自己的项目。`,
-      en: ({ insights }) => `${pct(insights.rhythm?.weekendShare ?? 0)} of the usage fell on weekends: the company's code on weekdays, your own projects when it is finally your turn.`,
+      zh: '每家模型都派一点活，谁也不得罪，谁也没喂饱。',
+      en: 'A little work for every model. Nobody offended, nobody fed.',
     },
   },
-  {
-    id: 'streak',
-    title: { zh: '赛博全勤', en: 'Perfect Attendance' },
-    fit: ({ insights }) => clamp((insights.streak?.days ?? 0) / 120),
+  DPHG: {
+    title: { zh: '模型海王', en: 'Model Hopper' },
     line: {
-      zh: ({ insights }) => `连续 ${insights.streak?.days ?? 0} 天没断过，每天不找 AI 聊两句浑身难受。`,
-      en: ({ insights }) => `${many(insights.streak?.days ?? 0, 'day')} in a row without a break. A day without AI just feels wrong.`,
+      zh: '白天亲自上阵，哪家强跟哪家走，用量照样拉满。',
+      en: 'Chases whichever model tops the charts. The names change; the grind never stops.',
     },
   },
-];
+  DPHC: {
+    title: { zh: '尝鲜体验官', en: 'Free-trial Tourist' },
+    line: {
+      zh: '新模型一出就来试两下，试完就走，钱包毫发无损。',
+      en: 'Tries each new model twice and leaves. Wallet untouched.',
+    },
+  },
+};
 
-/** Below this many tokens in a year, the person mostly wrote the code themselves. */
-const LIGHT_USE = 1e8;
+/** Every type there is, in `locale`. */
+export function personaKinds(locale: Locale = DEFAULT_LOCALE): { code: string; title: string; line: string }[] {
+  return Object.entries(KINDS).map(([code, kind]) => ({ code, title: kind.title[locale], line: kind.line[locale] }));
+}
 
-/** When no kind fits: by how much they used, since nothing else stands out. */
-const FALLBACKS: Kind[] = [
-  {
-    id: 'handmade',
-    title: { zh: '手搓党', en: 'Hand Coder' },
-    fit: ({ insights }) => (insights.totalTokens < LIGHT_USE ? 1 : 0),
-    line: {
-      zh: ({ insights }) => `全年只用了 ${zhTokens(insights.totalTokens)}，剩下的代码全靠手搓，碳基程序员最后的尊严。`,
-      en: ({ insights }) => `Only ${enTokens(insights.totalTokens)} all year. The rest was typed by hand: the last dignity of a carbon-based programmer.`,
-    },
-  },
-  {
-    id: 'steady',
-    title: { zh: '稳定输出', en: 'Steady Hand' },
-    fit: () => 1,
-    line: {
-      zh: ({ insights }) => `${insights.activeDays} 天烧掉 ${zhTokens(insights.totalTokens)}，没有花活，就是天天带着 AI 老老实实干活。`,
-      en: ({ insights }) => `${enTokens(insights.totalTokens)} over ${many(insights.activeDays, 'day')}. No tricks, just showing up with AI every day.`,
-    },
-  },
-];
-
-/** A kind has to fit at least this well to be the persona or to be listed beside it. */
-const MIN_FIT = 0.5;
-
-/** The title of persona `id` in `locale`; null for an id that is not a persona. */
+/** The title of the type with code `id` (either case) in `locale`; null for anything else. */
 export function personaTitle(id: string, locale: Locale = DEFAULT_LOCALE): string | null {
-  return [...KINDS, ...FALLBACKS].find((kind) => kind.id === id)?.title[locale] ?? null;
+  const code = id.toUpperCase();
+  return Object.hasOwn(KINDS, code) ? KINDS[code]!.title[locale] : null;
 }
 
 export function persona(insights: Insights, locale: Locale = DEFAULT_LOCALE): Persona {
-  const facts: Facts = { insights };
-  const ranked = KINDS.map((kind) => ({ kind, fit: kind.fit(facts) }))
-    .filter((k) => k.fit >= MIN_FIT)
-    .sort((a, b) => b.fit - a.fit);
-  const top = ranked[0]?.kind ?? FALLBACKS.find((kind) => kind.fit(facts) > 0)!;
+  const axes = AXES.map((axis): Axis => {
+    const score = axis.score(insights);
+    const won = score >= 0.5 ? 0 : 1;
+    return {
+      poles: [
+        { letter: axis.poles[0].letter, name: axis.poles[0].name[locale] },
+        { letter: axis.poles[1].letter, name: axis.poles[1].name[locale] },
+      ],
+      won,
+      lean: won ? 1 - score : score,
+    };
+  });
+  const code = axes.map((axis) => axis.poles[axis.won].letter).join('');
+  const opposite = axes.map((axis) => axis.poles[1 - axis.won]!.letter).join('');
+  const kind = KINDS[code]!;
   return {
-    id: top.id,
-    title: top.title[locale],
-    line: top.line[locale](facts),
-    alsoFits: ranked.slice(1, 3).map((k) => k.kind.title[locale]),
+    id: code.toLowerCase(),
+    code,
+    title: kind.title[locale],
+    line: kind.line[locale],
+    axes,
+    nemesis: { code: opposite, title: KINDS[opposite]!.title[locale] },
   };
 }

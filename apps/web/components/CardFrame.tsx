@@ -2,6 +2,7 @@
 
 import type { ReactNode, Ref } from 'react';
 import { CITY_GROUND, CITY_WIDTH } from '@/lib/city';
+import { ems } from '@/lib/typeset';
 import type { ReportView } from '@/lib/view';
 import { useT } from './I18n';
 import { QrCode, type Qr } from './Stamp';
@@ -22,9 +23,6 @@ export const WINDOW_LIGHT = '#fff6c9';
 /** The headline's size and the width it has, in card units. */
 const HEADLINE = 46;
 const ROOM = 430;
-/** Roughly how wide `line` sets in the headline face, in ems: a Chinese character is a square, Latin is about half. */
-const ems = (line: string) =>
-  [...line].reduce((w, c) => w + (c.charCodeAt(0) > 0x2e7f ? 1.02 : c === ' ' ? 0.27 : /[A-Z]/.test(c) ? 0.68 : /[.,:;·'×-]/.test(c) ? 0.32 : 0.5), 0);
 
 /**
  * The frame every share card sits in: a night sky to draw on, the headline, and the ground

@@ -144,6 +144,8 @@ a { color: inherit; text-decoration: none; }
 .city h2 span { display: block; white-space: nowrap; }
 .city h2 .hang { margin-left: -.42em; }
 .ground p { margin-top: calc(var(--u) * 11); font: 600 calc(var(--u) * 12) / 1 var(--sans); color: #8f8da6; white-space: nowrap; }
+.ground .verdict { margin-top: 0; font: 600 calc(var(--u) * 14) / 1.5 var(--sans); color: #fff; }
+.ground .verdict span { display: block; }
 .city-qr { flex: none; width: calc(var(--u) * 68); text-align: center; font: 500 calc(var(--u) * 10.5) / 1 var(--sans); color: #8f8da6; white-space: nowrap; }
 .city-qr div { padding: calc(var(--u) * 5); border-radius: calc(var(--u) * 7); background: #fff; margin-bottom: calc(var(--u) * 7); }
 .city-qr svg { display: block; width: 100%; height: auto; }

@@ -15,6 +15,7 @@ import { Books } from './Books';
 import { City } from './City';
 import type { Qr } from './Stamp';
 import { ReportFooter, type Standing } from './ReportFooter';
+import { PersonaCard } from './PersonaCard';
 import { MIN_RANKED, Rank } from './Rank';
 import { ShareActions } from './ShareActions';
 import { Signs } from './Signs';
@@ -123,6 +124,8 @@ export function Report({
   if (chosen.length || ownerKey) {
     cards.push({ key: 'signs', label: t.card.tabs.signs, draw: (ref) => <Signs ref={ref} subscriptions={subscriptionsOf(chosen)} {...share} /> });
   }
+  // The deck ends on the verdict. Two of its four letters come from the timing.
+  if (r) cards.push({ key: 'persona', label: t.card.tabs.persona, draw: (ref) => <PersonaCard ref={ref} persona={persona} {...share} /> });
 
   const strip = useRef<HTMLDivElement>(null);
   const tabs = useRef<HTMLDivElement>(null);

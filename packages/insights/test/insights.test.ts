@@ -86,30 +86,46 @@ test('derive: rhythm adds peak hour, night share and weekend share', () => {
   assert.equal(r?.weekendShare, 0.25);
 });
 
-test('persona: the strongest fit wins', () => {
-  const oneTool = derive(report([row('2026-03-01', 'claude', 1000)], quiet()));
-  assert.equal(persona(oneTool).title, '纯爱战士');
+test('persona: one letter per axis, from the numbers', () => {
+  // One model, by day, one session at a time, hardly any tokens.
+  const calm = persona(derive(report([row('2026-03-01', 'claude', 1000)], quiet())));
+  assert.equal(calm.code, 'DLHC');
+  assert.equal(calm.id, 'dlhc');
+  assert.equal(calm.title, '养生手艺人');
+  assert.deepEqual(calm.axes.map((axis) => axis.poles[axis.won].letter), ['D', 'L', 'H', 'C']);
+  // Every letter the other way.
+  assert.deepEqual(calm.nemesis, { code: 'NPBG', title: '不夜城城主' });
 
-  const crew = derive(
-    report([row('2026-03-01', 'claude', 60), row('2026-03-01', 'codex', 40)], quiet({ peakParallel: { sessions: 9, date: '2026-03-01' } })),
+  // Mostly at 2 a.m., nine sessions at once, two models evenly, two hundred billion tokens.
+  const heat = quiet().heat;
+  heat[0]![2] = 8;
+  heat[0]![15] = 2;
+  const wild = persona(
+    derive(
+      report(
+        [
+          { ...row('2026-03-01', 'claude', 60, { model: 'a' }), cacheRead: 1e11 },
+          { ...row('2026-03-01', 'codex', 40, { model: 'b' }), cacheRead: 1e11 },
+        ],
+        quiet({ heat, peakParallel: { sessions: 9, date: '2026-03-01' } }),
+      ),
+    ),
   );
-  assert.equal(persona(crew).title, '甩手掌柜');
+  assert.equal(wild.code, 'NPBG');
+  // Half the tokens on one model is short of loyal, though not by all the way.
+  assert.deepEqual(wild.axes.map((axis) => Math.round(axis.lean * 100)), [100, 67, 100, 100]);
 });
 
-test('persona: when nothing stands out, the fallback goes by how much was used', () => {
-  const light = derive(report([row('2026-03-01', 'claude', 90), row('2026-03-01', 'codex', 10)]));
-  assert.equal(persona(light).id, 'handmade');
+test('persona: an axis tips at its midpoint and leans further from there', () => {
+  const at = (sessions: number) =>
+    persona(derive(report([row('2026-03-01', 'claude', 1)], quiet({ peakParallel: { sessions, date: '2026-03-01' } })))).axes[2]!;
+  assert.deepEqual([at(3).won, at(4).won], [1, 0]);
+  assert.equal(at(4).lean, 0.5);
+  assert.equal(at(6).lean, 0.75);
+  assert.equal(at(1).lean, 1);
 
-  // The same shape of year at three hundred million tokens is not someone who codes by hand.
-  const heavy = derive(
-    report([
-      { ...row('2026-03-01', 'claude', 90), cacheRead: 2.7e8 },
-      { ...row('2026-03-01', 'codex', 10), cacheRead: 3e7 },
-    ]),
-  );
-  const steady = persona(heavy);
-  assert.equal(steady.id, 'steady');
-  assert.match(steady.line, /1 天烧掉 3 亿 token/);
+  // Without timing the night and the crew are unknown; the type still has four letters.
+  assert.equal(persona(derive(report([row('2026-03-01', 'claude', 1)]))).code.length, 4);
 });
 
 test('zhBig: Chinese magnitudes', () => {
@@ -180,20 +196,15 @@ test('rhythm: the weekday with the most responses', () => {
   assert.equal(derive(report([row('2026-03-01', 'claude', 1)], quiet({ heat }))).rhythm?.peakWeekday, 2);
 });
 
-test('persona: the same kind in English', () => {
-  const heavy = derive(
-    report([
-      { ...row('2026-03-01', 'claude', 90), cacheRead: 2.7e8 },
-      { ...row('2026-03-01', 'codex', 10), cacheRead: 3e7 },
-    ]),
-  );
-  const zh = persona(heavy);
-  const en = persona(heavy, 'en');
+test('persona: the same type in English', () => {
+  const insights = derive(report([row('2026-03-01', 'claude', 90)], quiet()));
+  const zh = persona(insights);
+  const en = persona(insights, 'en');
   assert.equal(en.id, zh.id);
   assert.notEqual(en.title, zh.title);
-  assert.doesNotMatch(en.title + en.line, /[一-鿿]/);
+  assert.doesNotMatch(en.title + en.line + en.nemesis.title + en.axes.map((axis) => axis.poles.map((p) => p.name)).join(), /[一-鿿]/);
   assert.equal(personaTitle(zh.id), zh.title);
-  assert.equal(personaTitle(zh.id, 'en'), en.title);
-  assert.match(en.line, /300M tokens over 1 day\./);
+  assert.equal(personaTitle(zh.code, 'en'), en.title);
   assert.equal(personaTitle('nope'), null);
+  assert.equal(personaTitle('constructor'), null);
 });
